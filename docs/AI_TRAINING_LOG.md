@@ -1,7 +1,7 @@
 # JarGame AI — Development, Training & Benchmark Report
 
 > **Purpose**: PDF-ready living documentation of how the **JarGame** AI is designed, trained, tested, and integrated into the Flutter app.  
-> **Repository**: Local Git repository on branch `main` (ready to connect to GitHub).  
+> **Repository**: https://github.com/daacad2000/JarGame (branch `main`).  
 > **Last Updated**: 2026-12-22
 
 ---
@@ -147,6 +147,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-22 | Put the winning AI into the Jar Game app | Replaced the old weak bot with the winning Colab AI, added multi-move planning (thinking ahead), and made it think in the background so the screen stays smooth. | Clean checks, 6–0 vs random, ready to build onto a phone whenever approved. |
 | 2026-12-22 | Started Git history & living documentation | Created a local Git repository and wrote this report so every future change and test result is tracked and ready to export as a PDF. | Initial commit `a471015` saved on `main`. |
 | 2026-12-22 | Enriched report with Colab neural net recipe | Added exact neural network settings (3,073 parameters, training settings, and why 400 games wasn't enough yet) so future runs can improve on it systematically. | Documentation updated and committed. |
+| 2026-12-22 | Connected & pushed to GitHub | Linked the local repository to `https://github.com/daacad2000/JarGame` and pushed the full project, trained weights, and this report. | Pushed to `origin/main`. |
 
 ---
 
@@ -156,7 +157,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 - [x] Train baseline locally and on Google Colab Pro+ (Tesla T4)
 - [x] Benchmark all models head-to-head inside Dart and integrate the winner
 - [x] Initialize local Git repository on `main`
-- [ ] **Push to GitHub**: Create an empty repository, add `origin`, and run `git push -u origin main`.
+- [x] **Push to GitHub**: Added `origin` (`https://github.com/daacad2000/JarGame.git`) and pushed `main`.
 - [ ] **Build & Playtest APK**: Confirm and run `flutter build apk` to test the depth-3 AI on a physical Android device.
 - [ ] **Add Difficulty Levels in UI**: Expose Easy / Medium / Hard in `lib/main.dart` (search depth 1 / 2 / 3).
 - [ ] **Larger Colab Training (Tier 1+)**: Generate 5,000–20,000 depth-2+ games with 8-fold symmetry augmentation, retrain `TinyNNUE`, and benchmark again before replacing production weights.
