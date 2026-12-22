@@ -1,0 +1,41 @@
+{
+  "type": "linear",
+  "feature_names": [
+    "material_diff",
+    "mobility_diff",
+    "my_capture_threats",
+    "opp_capture_threats",
+    "my_liberties_diff",
+    "my_zero_lib_pieces",
+    "opp_zero_lib_pieces",
+    "my_adj_friendly",
+    "opp_adj_friendly",
+    "center_diff",
+    "edge_diff",
+    "corner_diff",
+    "is_movement_phase",
+    "turn_advantage"
+  ],
+  "weights": [
+    6.324410502119167,
+    0.6595029249573605,
+    1.6121103944049615,
+    -1.099796142737949,
+    -0.5309028204947634,
+    -0.6202394959036956,
+    1.139470112918288,
+    1.0388387015173715,
+    -1.4645129413215832,
+    0.4961285736642289,
+    1.1579895387860932,
+    0.21415264908277387,
+    0.6140319190909556,
+    0.05197630260435038
+  ],
+  "meta": {
+    "generation": 10,
+    "promoted": true,
+    "depth_trained": 1,
+    "elapsed_sec": 36.14
+  }
+}
