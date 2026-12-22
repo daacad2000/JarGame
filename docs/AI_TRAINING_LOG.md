@@ -53,7 +53,21 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | **Concurrency** | Executed off the UI thread via Dart `Isolate.run` (`findBestActionAsync()`) |
 | **Symmetry Helpers** | 8-fold dihedral symmetry (`D4`: 4 rotations × 2 flips) implemented in `jar_game_sim.py` for future dataset augmentation |
 
-### 3.4 Production Weights (`LinearJarEvaluator.defaultWeights`)
+### 3.4 Colab Stage B (`TinyNNUE`) Exact Training Configuration
+| Parameter | Value |
+|---|---|
+| **Teacher Model** | Stage A champion (`baseline_weights.json`) at `depth = 1`, `noise_eps = 0.1` |
+| **Dataset Generation** | `num_games = 400`, `max_plies = 220`, `seed = 123` |
+| **Exploration & Opening** | First `4` plies fully random; `8%` random move rate thereafter (`rng.random() < 0.08`) |
+| **Labeling** | Final outcome from moving player's perspective (`+1.0` win, `0.0` draw, `-1.0` loss); max-ply cutoff adjudicated by remaining pieces (`12 - captured`) |
+| **Network Architecture** | `Linear(14→64) → ReLU → Linear(64→32) → ReLU → Linear(32→1) → Tanh` |
+| **Trainable Parameters** | **3,073** (`960 + 2,080 + 33`) |
+| **Optimizer / Loss** | `AdamW` (`lr = 3e-3`, `weight_decay = 1e-4`), `MSELoss` |
+| **Batch Size / Epochs** | `256` (shuffled) / `25` epochs |
+| **Export Format** | Pure JSON `{"type": "mlp_14_64_32_1", "state_dict": ...}` (`91,936 bytes`) |
+| **Key Diagnostic** | No train/validation split or search-score targets yet; 400 noisy depth-1 outcome games are insufficient for 3,073 parameters — explaining the `0.333` score vs the 14-weight linear model. |
+
+### 3.5 Production Weights (`LinearJarEvaluator.defaultWeights`)
 | Feature | Weight | Meaning |
 |---|---:|---|
 | `material_diff` | `+6.3617` | Having more pieces than the opponent is the dominant factor |
@@ -71,7 +85,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | `is_movement_phase` | `-0.0282` | Minor phase offset |
 | `turn_advantage` | `+0.5254` | Slight bonus for having the move |
 
-### 3.5 Key Files & Sizes
+### 3.6 Key Files & Sizes
 | Path | Size / Role |
 |---|---|
 | `lib/game_logic.dart` | Main Flutter game engine (updated `makeComputerMove()` to use async `Isolate` search) |
@@ -132,6 +146,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-22 | Held a tournament inside the real game | Made the laptop-trained bot, the Colab-trained bot, and the neural network play fair home-and-away matches (playing both sides) to see which was actually best. | The **Colab strategy bot** won clearly (**70% win/draw rate** against the laptop bot). The neural network needed way more practice games to catch up. |
 | 2026-12-22 | Put the winning AI into the Jar Game app | Replaced the old weak bot with the winning Colab AI, added multi-move planning (thinking ahead), and made it think in the background so the screen stays smooth. | Clean checks, 6–0 vs random, ready to build onto a phone whenever approved. |
 | 2026-12-22 | Started Git history & living documentation | Created a local Git repository and wrote this report so every future change and test result is tracked and ready to export as a PDF. | Initial commit `a471015` saved on `main`. |
+| 2026-12-22 | Enriched report with Colab neural net recipe | Added exact neural network settings (3,073 parameters, training settings, and why 400 games wasn't enough yet) so future runs can improve on it systematically. | Documentation updated and committed. |
 
 ---
 
