@@ -66,6 +66,9 @@ class JarGame {
   // Key: Board Hash + Current Player, Value: Count
   Map<String, int> boardHistory = {};
 
+  // Structured move log for playtesting & Colab training data export
+  List<Map<String, dynamic>> moveLog = [];
+
   // --- Setup ---
   JarGame() {
     _initGame();
@@ -86,6 +89,7 @@ class JarGame {
     isDraw = false;
     winner = null;
     boardHistory = {};
+    moveLog = [];
     gameMessage = "PHASE 1: PLACEMENT. Player 'x' places piece 1/2.";
   }
 
@@ -93,9 +97,29 @@ class JarGame {
     _initGame();
   }
 
-  void enableAI(BotDNA dna) {
+  void enableAI(BotDNA dna, {int searchDepth = 3}) {
     // AI always plays 'O' for now
-    aiPlayer = AIBot(dna, PieceType.o);
+    aiPlayer = AIBot(dna, PieceType.o, searchDepth: searchDepth);
+  }
+
+  /// Export the full match history as a JSON-ready map for analysis or Colab.
+  Map<String, dynamic> exportGameLog({
+    required bool vsComputer,
+    required String difficulty,
+  }) {
+    return {
+      'timestamp': DateTime.now().toIso8601String(),
+      'vs_computer': vsComputer,
+      'difficulty': vsComputer ? difficulty : 'pvp',
+      'ai_search_depth': aiPlayer?.searchDepth,
+      'is_game_over': isGameOver,
+      'is_draw': isDraw,
+      'winner': winner == null ? null : pieceTypeToString(winner!),
+      'x_captured': xCapturedCount,
+      'o_captured': oCapturedCount,
+      'total_moves': moveLog.length,
+      'moves': moveLog,
+    };
   }
 
   // --- Core Game Logic ---
@@ -153,25 +177,32 @@ class JarGame {
     // Artificial delay for realism
     await Future.delayed(const Duration(milliseconds: 300));
 
+    int safetySteps = 0;
     while (!isGameOver &&
         aiPlayer != null &&
-        currentPlayer == aiPlayer!.myPieceType) {
+        currentPlayer == aiPlayer!.myPieceType &&
+        safetySteps < 12) {
+      safetySteps++;
       final action = await aiPlayer!.findBestActionAsync(this);
       if (action == null) {
         _checkGameOver();
         break;
       }
 
+      bool moved = false;
       if (currentPhase == GamePhase.placement && action.length == 2) {
-        _handlePlacementMove(Position(action[0], action[1]));
+        moved = _handlePlacementMove(Position(action[0], action[1]));
       } else if (currentPhase == GamePhase.movement && action.length == 4) {
         if (!isChainCapturing) {
           selectedPosition = Position(action[0], action[1]);
         }
-        _handleMovementMove(Position(action[2], action[3]));
-      } else {
+        moved = _handleMovementMove(Position(action[2], action[3]));
+      }
+      if (!moved) {
         break;
       }
+      // Yield so Flutter Web/UI paints each step smoothly
+      await Future.delayed(const Duration(milliseconds: 50));
     }
   }
 
@@ -182,17 +213,31 @@ class JarGame {
     }
 
     // 2. Place the piece
-    board[pos.row][pos.col] = currentPlayer;
+    final mover = currentPlayer;
+    board[pos.row][pos.col] = mover;
 
     // 3. Decrement the counter for the current player
-    if (currentPlayer == PieceType.x) {
+    if (mover == PieceType.x) {
       xPiecesToPlace--;
     } else {
       oPiecesToPlace--;
     }
 
+    // Record placement in move log
+    final bool phaseEnded = xPiecesToPlace == 0 && oPiecesToPlace == 0;
+    moveLog.add({
+      'ply': moveLog.length + 1,
+      'phase': 'placement',
+      'player': pieceTypeToString(mover),
+      'action': [pos.row, pos.col],
+      'captured': 0,
+      'chain': false,
+      'label':
+          '${pieceTypeToString(mover).toUpperCase()} place (${pos.row},${pos.col})',
+    });
+
     // 4. Check if the placement phase just ended
-    if (xPiecesToPlace == 0 && oPiecesToPlace == 0) {
+    if (phaseEnded) {
       currentPhase = GamePhase.movement;
       movesMadeInCurrentTurn = 0;
 
@@ -270,8 +315,10 @@ class JarGame {
         }
 
         // Execute Move
-        board[pos.row][pos.col] = currentPlayer;
-        board[selectedPosition!.row][selectedPosition!.col] = PieceType.empty;
+        final mover = currentPlayer;
+        final fromPos = selectedPosition!;
+        board[pos.row][pos.col] = mover;
+        board[fromPos.row][fromPos.col] = PieceType.empty;
 
         // Check for Captures
         int captured = _checkAndApplyCaptures(pos);
@@ -279,8 +326,23 @@ class JarGame {
         // Update selection to new position (in case we continue)
         selectedPosition = pos;
 
+        // Record movement in move log
+        final bool willChain = captured > 0 && _canCaptureFrom(pos);
+        final capText = captured > 0 ? ' [cap $captured]' : '';
+        final chainText = willChain ? ' (chain)' : '';
+        moveLog.add({
+          'ply': moveLog.length + 1,
+          'phase': 'movement',
+          'player': pieceTypeToString(mover),
+          'action': [fromPos.row, fromPos.col, pos.row, pos.col],
+          'captured': captured,
+          'chain': willChain,
+          'label':
+              '${pieceTypeToString(mover).toUpperCase()} (${fromPos.row},${fromPos.col})→(${pos.row},${pos.col})$capText$chainText',
+        });
+
         // Multi-Capture Logic
-        if (captured > 0 && _canCaptureFrom(pos)) {
+        if (willChain) {
           isChainCapturing = true;
           gameMessage =
               "Captured $captured! You MUST capture again with this piece.";

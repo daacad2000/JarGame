@@ -611,6 +611,11 @@ class _SearchState {
   }
 }
 
+class _NodeBudget {
+  int remaining;
+  _NodeBudget(this.remaining);
+}
+
 double _alphabeta(
   _SearchState state,
   int depth,
@@ -618,9 +623,11 @@ double _alphabeta(
   double beta,
   int rootPlayer,
   JarEvaluator evaluator,
+  _NodeBudget budget,
 ) {
+  budget.remaining--;
   if (state.isGameOver) return state.outcomeFor(rootPlayer) * 1000.0;
-  if (depth <= 0) {
+  if (depth <= 0 || budget.remaining <= 0) {
     return evaluator.evaluateFeatures(state.extractFeatures(rootPlayer));
   }
   final legal = state.getLegalActions();
@@ -638,12 +645,14 @@ double _alphabeta(
     for (final act in legal) {
       final child = state.clone();
       child.applyAction(act);
-      final nextDepth = child.isChainCapturing ? depth : depth - 1;
-      final score =
-          _alphabeta(child, nextDepth, alpha, beta, rootPlayer, evaluator);
+      final nextDepth = child.isChainCapturing && budget.remaining > 100
+          ? depth
+          : depth - 1;
+      final score = _alphabeta(
+          child, nextDepth, alpha, beta, rootPlayer, evaluator, budget);
       if (score > value) value = score;
       if (value > alpha) alpha = value;
-      if (alpha >= beta) break;
+      if (alpha >= beta || budget.remaining <= 0) break;
     }
     return value;
   }
@@ -652,12 +661,14 @@ double _alphabeta(
   for (final act in legal) {
     final child = state.clone();
     child.applyAction(act);
-    final nextDepth = child.isChainCapturing ? depth : depth - 1;
-    final score =
-        _alphabeta(child, nextDepth, alpha, beta, rootPlayer, evaluator);
+    final nextDepth = child.isChainCapturing && budget.remaining > 100
+        ? depth
+        : depth - 1;
+    final score = _alphabeta(
+        child, nextDepth, alpha, beta, rootPlayer, evaluator, budget);
     if (score < value) value = score;
     if (value < beta) beta = value;
-    if (beta <= alpha) break;
+    if (beta <= alpha || budget.remaining <= 0) break;
   }
   return value;
 }
@@ -665,8 +676,9 @@ double _alphabeta(
 List<int>? _searchBestAction(
   _SearchState state,
   JarEvaluator evaluator,
-  int depth,
-) {
+  int depth, {
+  int maxNodes = 25000,
+}) {
   final legal = state.getLegalActions();
   if (legal.isEmpty) return null;
   if (legal.length == 1) return legal.first;
@@ -678,14 +690,17 @@ List<int>? _searchBestAction(
   }
 
   final rootPlayer = state.currentPlayer;
+  final budget = _NodeBudget(maxNodes);
   List<int> bestAct = candidates.first;
   double bestScore = -1e18;
 
   for (final act in candidates) {
+    if (budget.remaining <= 0) break;
     final child = state.clone();
     child.applyAction(act);
     final nextDepth = child.isChainCapturing ? depth : depth - 1;
-    final score = _alphabeta(child, nextDepth, -1e18, 1e18, rootPlayer, evaluator);
+    final score = _alphabeta(
+        child, nextDepth, -1e18, 1e18, rootPlayer, evaluator, budget);
     if (score > bestScore) {
       bestScore = score;
       bestAct = act;
@@ -709,12 +724,16 @@ class AIBot {
     this.searchDepth = 3,
   }) : evaluator = evaluator ?? const LinearJarEvaluator(LinearJarEvaluator.defaultWeights);
 
-  /// Compute the best placement or movement action off the UI thread.
+  /// Compute the best placement or movement action off the UI thread on native
+  /// platforms, and synchronously on Web where Isolate.run is unsupported.
   Future<List<int>?> findBestActionAsync(JarGame game) async {
     final state = _SearchState.fromGame(game);
     final eval = evaluator;
     final depth = state.phase == 0 ? min(searchDepth, 2) : searchDepth;
-    return Isolate.run(() => _searchBestAction(state, eval, depth));
+    if (identical(0, 0.0)) {
+      return _searchBestAction(state, eval, depth, maxNodes: 8000);
+    }
+    return Isolate.run(() => _searchBestAction(state, eval, depth, maxNodes: 40000));
   }
 
   /// Synchronous search helper (used by CLI tests and fallback paths).
