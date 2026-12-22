@@ -1,101 +1,149 @@
-# JarGame AI Development & Training Log
+# JarGame AI — Development, Training & Benchmark Report
 
-Ongoing record of architecture decisions, rule-parity checks, training runs, benchmarks, and future steps for the **JarGame** Flutter AI.
-
-> **Note**: Local Git repository initialized on branch `main`. Whenever committing or pushing to GitHub, append a dated entry here before every commit/push (see `.agents/rules/documentation-on-commit.md`).
-
----
-
-## 2026-12-22 — Initial AI Pipeline, Colab Training & Pure-Dart Integration
-
-### 1. Codebase Audit (Starting State)
-Inspected the 4 Dart files in `lib/`:
-- `lib/game_logic.dart`: 5×5 board game with two phases:
-  - **Phase 1 (Placement)**: 12 pieces each, **2 pieces per turn**, transitioning to Phase 2 when both reach 0.
-  - **Phase 2 (Movement)**: Orthogonal 1-step moves, custodian sandwich captures (including simultaneous multi-capture), and **mandatory chain captures**.
-  - **End conditions**: 3-fold repetition draw (`board|player` hash), material depletion, and blockade.
-- Gaps found in the original AI (`lib/ai_bot.dart`, `lib/ai_trainer.dart`):
-  1. `TrainingGame` only placed 1 piece/turn and skipped all of Phase 2 (movement, captures, blockades).
-  2. `BotDNA.centerControlWeight` was unused; center/edge scores were hardcoded.
-  3. `getBestMovementMove()` was 1-ply greedy with no lookahead or chain-capture awareness.
-
-### 2. Google AI Ultra Strategy
-- **Antigravity / Gemini**: Port exact game rules, build parity tests, integrate pure-Dart search/inference, analyze results.
-- **Google Colab (T4 GPU / CPU)**: Run offline self-play and PyTorch training without touching the separate `somalipolls-34548` GCP project.
-- **Architecture chosen**: Pure-Dart **Alpha-Beta search + compact feature evaluator** (zero native ML plugins, tiny APK footprint, runs off the UI thread via `Isolate.run`).
-
-### 3. Exact Python Simulator & 100% Rule-Parity Verification
-Created:
-- `training/jar_game_sim.py` — zero-dependency 5×5 simulator mirroring `lib/game_logic.dart`, plus 8-fold dihedral symmetry helpers (`transform_pos`, `transform_action`, `transform_board`) and 6×5×5 observation encoding.
-- `training/test_parity.py` — unit tests covering placement, double captures, mandatory chain captures, blockade, 3-fold repetition, symmetries, clone independence, and 25 random rollouts (**9/9 passed in 0.094s**).
-- `training/dart_trace_gen.dart` — generated **50 full reference games (11,508 plies)** directly against `lib/game_logic.dart` into `training/dart_traces.json`.
-- `training/verify_dart_parity.py` — replayed all traces through `jar_game_sim.py`:
-  - **Result**: `PARITY PASSED: 50 games, 11508 plies verified with 0 mismatches.`
-  - `Completed: 50/50 (X wins=26, O wins=21, Draws=3), chain-capture plies seen=89`
-
-### 4. Training Runs
-- **Shared evaluator & search**: `training/features_and_search.py` (14 normalized features, `LinearEvaluator`, alpha-beta search with move ordering & chain-capture continuation).
-- **Local evolutionary trainer**: `training/train_baseline.py` (paired X/O games, Hall-of-Fame verification, JSON checkpointing).
-  - Throughput: `148.64 games/s` (`4,186.8 plies/s`) at `depth=1`.
-  - 10-gen local run (37.25s, 4 promotions): `1.000` vs Random (`W=12 D=0 L=0`). Saved as `training/models/baseline_weightsORGINAL.json`.
-- **Google Colab Pro+ run** (`training/JarGame_Colab_Trainer.ipynb` on Tesla T4):
-  - Parity re-verified inside Colab (`50 games, 11508 plies, 0 mismatches`).
-  - **Stage A (20-gen evolutionary)** → `training/models/baseline_weights.json` (841 bytes):
-    - vs Random: `1.000` (`W=12 D=0 L=0`)
-    - vs initial heuristic: **`0.708`** (`W=7 D=3 L=2`)
-  - **Stage B (PyTorch `TinyNNUE` MLP `14 → 64 → 32 → 1`)** → `training/models/nnue_weights.json` (91,936 bytes):
-    - Trained on 400 depth-1 self-play games, 25 epochs.
-
-### 5. Head-to-Head Dart Benchmark (`training/bench_models.dart`)
-Paired X/O games directly inside the Dart engine (`lib/ai_bot.dart` + `lib/game_logic.dart`):
-
-| Matchup | Depth | Games | Score | W / D / L |
-|---|---:|---:|---:|---|
-| **Colab Linear** vs Local Linear | 2 | 60 | **`0.558`** | 32 / 3 / 25 |
-| **Colab Linear** vs Local Linear | 3 | 40 | **`0.700`** | 27 / 2 / 11 |
-| Colab NNUE vs **Colab Linear** | 2 | 24 | `0.333` | 7 / 2 / 15 |
-
-**Conclusion**: Selected **Colab Linear (`baseline_weights.json`)** for production—it dominated the local run **70.0% at depth 3** and ran **~4–5× faster** than the NNUE. The 400-game MLP overfit; a larger dataset (~5,000–20,000 depth-2+ games) is needed before NNUE beats linear.
-
-### 6. App Integration & Verification
-- `lib/ai_bot.dart`:
-  - Added `JarEvaluator`, `LinearJarEvaluator` (loaded with winning Colab 20-gen weights), and `TinyNNUEEvaluator` (ready for future larger NNUE drops).
-  - Added alpha-beta search (`searchDepth = 3`, placement capped at `2`) with move ordering, chain-capture continuation, and `Isolate.run` async execution.
-  - Preserved legacy `BotDNA` / `Move` APIs for `lib/main.dart` and `lib/ai_trainer.dart`.
-- `lib/game_logic.dart`: Upgraded `makeComputerMove()` to use `findBestActionAsync()`.
-- **Verification**:
-  - `dart analyze lib/ai_bot.dart lib/game_logic.dart`: **No issues found.**
-  - `dart run training/test_dart_ai.dart`: `W=6 D=0 L=0` vs Random, async `Isolate` search OK (first O move: `[0, 4]`).
-- **APK build**: Not yet run (awaiting explicit user confirmation).
-
-### Winning Weights (`LinearJarEvaluator.defaultWeights`)
-```text
-material_diff       : +6.3617
-mobility_diff       : +1.0953
-my_capture_threats  : +1.5287
-opp_capture_threats : -2.7336
-my_liberties_diff   : +0.2576
-my_zero_lib_pieces  : -1.3549
-opp_zero_lib_pieces : +0.5260
-my_adj_friendly     : +1.0225
-opp_adj_friendly    : -1.5349
-center_diff         : -0.1151
-edge_diff           : +1.9879
-corner_diff         : +1.1087
-is_movement_phase   : -0.0282
-turn_advantage      : +0.5254
-```
+> **Purpose**: PDF-ready living documentation of how the **JarGame** AI is designed, trained, tested, and integrated into the Flutter app.  
+> **Repository**: Local Git repository on branch `main` (ready to connect to GitHub).  
+> **Last Updated**: 2026-12-22
 
 ---
 
-## Future Steps (Roadmap)
-- [ ] **APK Build & Playtest**: Confirm and run `flutter build apk` to test the depth-3 Colab Linear AI on device.
-- [x] **Initialize Git Repo**: Created `.gitignore`, initialized local Git repository on `main`, and made initial commit.
-- [ ] **Push to GitHub**: Create an empty GitHub repository, add `origin`, and run `git push -u origin main`.
-- [ ] **Difficulty Levels in UI**: Expose Easy / Medium / Hard in `lib/main.dart` by varying `searchDepth` (1 / 2 / 3) and optional noise.
-- [ ] **Fix `lib/ai_bot.dart` UI Wiring / Cleanup**: Decide whether to keep or remove the legacy in-app `ai_trainer.dart` button.
-- [ ] **Larger Colab Training (Tier 1+)**:
-  - Generate 5,000–20,000 **depth-2+** games on Colab using 8-fold dihedral symmetry augmentation (`transform_board`).
-  - Re-train `TinyNNUE` (`14 → 64 → 32 → 1`) and/or expand features (chain-capture setups, safe vs hanging pieces, phase-specific weights).
-  - Benchmark in `training/bench_models.dart` before replacing `LinearJarEvaluator.defaultWeights`.
-- [ ] **Optional Tier 2**: AlphaZero-style policy+value ResNet with MCTS on Colab L4/T4 if pushing beyond alpha-beta.
+## 1. Executive Summary
+
+We audited the original JarGame Flutter AI, built an exact Python mirror of the real game rules (verified **100% identical** across **50 full games / 11,508 moves**), trained upgraded evaluators both locally and on **Google Colab Pro+ (Tesla T4 GPU)**, benchmarked every candidate head-to-head inside the real Dart game engine, and integrated the winning model (**Colab 20-gen Linear**, which beat our local model **70.0%** at search depth 3) into `lib/ai_bot.dart` running off the UI thread via `Isolate.run`.
+
+- **APK Build**: Not started yet (awaiting explicit confirmation to batch changes cleanly).
+- **Cloud Separation**: Google Colab runs independently via Google AI Ultra; the `somalipolls-34548` GCP project was never touched.
+
+---
+
+## 2. Machines & Capabilities Used
+
+| Environment | Operating System / Runtime | CPU / GPU | Memory | Key Tools & Versions | Role in Project |
+|---|---|---|---|---|---|
+| **Local Workstation** (`d:\dev\JarGame`) | Microsoft Windows 11 Pro (`10.0.26300`) | Intel Core i5-1035G4 @ 1.10 GHz (4 cores / 8 threads) | 7.6 GB RAM | Dart SDK `3.13.7` (stable, `windows_x64`), Google Cloud SDK `596.0.0` (bundled Python 3), Git | Code editing, Dart reference traces, rule-parity verification, quick local training, head-to-head Dart benchmarks, static analysis |
+| **Google Colab Pro+** (Google AI Ultra) | Linux runtime, Python `3.13.18` (GCC `13.3.0`) | 2 vCPUs + **NVIDIA Tesla T4 GPU** (`CUDA available: True`) | Standard Colab T4 runtime | PyTorch (CUDA), NumPy, `JarGame_Colab_Trainer.ipynb` | Longer 20-generation evolutionary training (Stage A) and PyTorch neural network training (Stage B) |
+
+---
+
+## 3. Technical Specifications
+
+### 3.1 Game Rules Mirrored (`lib/game_logic.dart` ↔ `training/jar_game_sim.py`)
+- **Board**: 5 × 5 grid (25 squares).
+- **Phase 1 (Placement)**: 12 pieces per player (`X` and `O`), **2 pieces placed per turn**. Transitions to Phase 2 when both players reach 0 pieces to place; turn switches to `X`, initial movement board state is recorded, and blockade is checked immediately.
+- **Phase 2 (Movement)**: Move 1 own piece orthogonally (up/down/left/right) to an adjacent empty square.
+- **Custodian Capture**: Sandwiching an opponent piece between the moved piece and another friendly piece captures it (supports simultaneous multi-captures in one move).
+- **Mandatory Chain Captures**: If a move captures ≥ 1 piece and the moved piece can capture again, the turn continues and the player must keep capturing with that same piece. Board history is **not** recorded mid-chain.
+- **End Conditions (checked in order)**:
+  1. 3-fold repetition draw (hash format: 25-char board string + `|x` or `|o`).
+  2. Material depletion (0 pieces remaining).
+  3. Blockade (current player has no legal orthogonal moves).
+
+### 3.2 Issues Found in Original AI (Fixed)
+1. Original `TrainingGame` (`lib/ai_trainer.dart`) placed only 1 piece/turn and skipped **all** of Phase 2 (movement, captures, chain captures, blockades).
+2. Original `BotDNA.centerControlWeight` (`lib/ai_bot.dart`) was unused; center/edge scores were hardcoded.
+3. Original `getBestMovementMove()` was strictly 1-ply greedy with no lookahead or chain-capture awareness.
+
+### 3.3 AI Models & Search Engine Specifications
+| Component | Specification |
+|---|---|
+| **Feature Vector** (`14` inputs, normalized) | `material_diff`, `mobility_diff`, `my_capture_threats`, `opp_capture_threats`, `my_liberties_diff`, `my_zero_lib_pieces`, `opp_zero_lib_pieces`, `my_adj_friendly`, `opp_adj_friendly`, `center_diff`, `edge_diff`, `corner_diff`, `is_movement_phase`, `turn_advantage` |
+| **Production Model (`LinearJarEvaluator`)** | 14-weight dot product loaded from `training/models/baseline_weights.json` (`841 bytes`), zero native ML plugins |
+| **Neural Net Candidate (`TinyNNUEEvaluator`)** | PyTorch MLP `14 → 64 → 32 → 1` (`ReLU`, `ReLU`, `Tanh`), pure-Dart forward pass, exported to `training/models/nnue_weights.json` (`91,936 bytes`) |
+| **Search Algorithm** | Alpha-Beta search with move ordering (captures first, edges/corners during placement) and chain-capture continuation (does not decrement depth mid-chain) |
+| **Default Search Depth** | Movement: `depth = 3`; Placement: `depth = 2` (top 10 ordered candidates) |
+| **Concurrency** | Executed off the UI thread via Dart `Isolate.run` (`findBestActionAsync()`) |
+| **Symmetry Helpers** | 8-fold dihedral symmetry (`D4`: 4 rotations × 2 flips) implemented in `jar_game_sim.py` for future dataset augmentation |
+
+### 3.4 Production Weights (`LinearJarEvaluator.defaultWeights`)
+| Feature | Weight | Meaning |
+|---|---:|---|
+| `material_diff` | `+6.3617` | Having more pieces than the opponent is the dominant factor |
+| `mobility_diff` | `+1.0953` | Prefers having more legal moves than the opponent |
+| `my_capture_threats` | `+1.5287` | Rewards creating immediate capture opportunities |
+| `opp_capture_threats` | `-2.7336` | Strongly avoids leaving pieces vulnerable to capture |
+| `my_liberties_diff` | `+0.2576` | Slight bonus for open adjacent squares |
+| `my_zero_lib_pieces` | `-1.3549` | Penalizes own pieces that are trapped/blocked |
+| `opp_zero_lib_pieces` | `+0.5260` | Rewards trapping opponent pieces |
+| `my_adj_friendly` | `+1.0225` | Rewards keeping friendly pieces connected/supported |
+| `opp_adj_friendly` | `-1.5349` | Penalizes letting the opponent build strong formations |
+| `center_diff` | `-0.1151` | Slight penalty for the center square `(2,2)` |
+| `edge_diff` | `+1.9879` | Strong preference for edge squares |
+| `corner_diff` | `+1.1087` | Extra preference for corner squares |
+| `is_movement_phase` | `-0.0282` | Minor phase offset |
+| `turn_advantage` | `+0.5254` | Slight bonus for having the move |
+
+### 3.5 Key Files & Sizes
+| Path | Size / Role |
+|---|---|
+| `lib/game_logic.dart` | Main Flutter game engine (updated `makeComputerMove()` to use async `Isolate` search) |
+| `lib/ai_bot.dart` | `LinearJarEvaluator`, `TinyNNUEEvaluator`, Alpha-Beta search, `Isolate.run`, legacy `BotDNA` compatibility |
+| `training/jar_game_sim.py` | Pure-stdlib Python rule simulator (exact 1:1 mirror of `lib/game_logic.dart`) |
+| `training/test_parity.py` | Unit tests for placement, captures, chains, blockade, repetition, symmetries, rollouts |
+| `training/dart_trace_gen.dart` & `verify_dart_parity.py` | Cross-language Dart → Python trace generator & verifier |
+| `training/dart_traces.json` | 50 completed reference games (11,508 plies) used for parity checks |
+| `training/features_and_search.py` | Shared Python 14-feature extractor, `LinearEvaluator`, alpha-beta search |
+| `training/train_baseline.py` | Paired X/O evolutionary self-play trainer & throughput benchmark |
+| `training/JarGame_Colab_Trainer.ipynb` | Ready-to-run Google Colab Pro+ notebook (Stage A Linear + Stage B PyTorch NNUE) |
+| `training/bench_models.dart` | Dart head-to-head paired X/O benchmark comparing models |
+| `training/test_dart_ai.dart` | Dart legality, strength vs Random, and async `Isolate` smoke test |
+| `training/models/baseline_weights.json` | Winning Colab 20-gen Linear weights (`841 bytes`) — **currently active** |
+| `training/models/baseline_weightsORGINAL.json` | Earlier local 10-gen Linear weights (`877 bytes`) |
+| `training/models/nnue_weights.json` | Colab PyTorch MLP weights (`91,936 bytes`) — retained for future scaling |
+
+---
+
+## 4. All Test, Training & Benchmark Results (Win / Loss / Draw)
+
+### 4.1 Rule-Parity Verification
+| Test | Machine | Games / Plies | Result | Breakdown |
+|---|---|---:|---|---|
+| Python unit tests (`test_parity.py`) | Local | 9 test cases | **9/9 Passed** (`0.094s`) | Covers 2-piece placement, double captures, chain captures, blockade, 3-fold draw, D4 symmetries, clone independence, 25 random rollouts |
+| Dart ↔ Python trace parity (`verify_dart_parity.py`) | Local & Colab | 50 games / 11,508 plies | **0 Mismatches** | 50/50 completed: `X wins = 26`, `O wins = 21`, `Draws = 3`, `chain-capture plies = 89` |
+
+### 4.2 Training Runs
+| Run | Machine | Settings | Throughput / Time | Score vs Random | Score vs Initial Heuristic |
+|---|---|---|---|---|---|
+| **Local Baseline (10-gen)** | Local CPU | `pop=10`, `eval_pairs=3`, `depth=1`, `max_plies=220` | `148.64 games/s` (`4,186.8 plies/s`), `37.25s`, 4 promotions | `1.000` (`W=12 D=0 L=0`) | `0.500` (`W=4 D=4 L=4`) |
+| **Colab Stage A (20-gen)** | Colab Pro+ | `pop=16`, `eval_pairs=4`, `depth=1`, `max_plies=220` | `136.52s` | `1.000` (`W=12 D=0 L=0`) | **`0.708`** (`W=7 D=3 L=2`) |
+| **Colab Stage B (`TinyNNUE`)** | Colab Tesla T4 | 400 depth-1 self-play games, 25 epochs, AdamW `lr=3e-3` | ~14.5s data gen + GPU training | Benchmarked below | Benchmarked below |
+
+### 4.3 Head-to-Head Dart Engine Benchmarks (Paired X/O Games)
+| Matchup | Search Depth | Total Games | Time | Score | Wins | Draws | Losses | Outcome |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| **Colab Linear** vs Local Linear | 2 | 60 | `1.43s` | **`0.558`** | 32 | 3 | 25 | Colab Linear ahead |
+| **Colab Linear** vs Local Linear | 3 | 40 | `6.23s` | **`0.700`** | 27 | 2 | 11 | **Colab Linear selected** |
+| Colab NNUE vs **Colab Linear** | 2 | 24 | `1.64s` | `0.333` | 7 | 2 | 15 | NNUE underfit (needs more data) |
+| Colab NNUE vs Local Linear | 2 | 12 | `0.67s` | `0.292` | 3 | 1 | 8 | NNUE underfit |
+| **Dart Production AI** (`AIBot`, O) vs Random (X) | 2 | 6 | — | **`1.000`** | 6 | 0 | 0 | Verified (`dart analyze`: 0 issues; async `Isolate` OK) |
+
+*Note on speed*: The linear evaluator ran **~4–5× faster** than the NNUE in Dart (`0.17s` vs `0.67s–0.86s` per 12 games at depth 2), allowing deeper lookahead on mobile devices.
+
+---
+
+## 5. Plain-Language Activity Log (Non-Technical Summary)
+
+| Date | Activity | What It Means in Plain English | Result |
+|---|---|---|---|
+| 2026-12-22 | Inspected the existing Jar Game app | Checked how the game rules and old computer opponent actually worked before trying to improve them. | Found that the old training code wasn't playing the real second half of the game and the bot only looked 1 move ahead. |
+| 2026-12-22 | Built a practice copy of the game in Python | Created a fast, exact copy of the game rules so a computer can practice thousands of matches quickly outside the phone app. | Verified 9/9 rule tests pass. |
+| 2026-12-22 | Double-checked the copy against the real app | Had the real app play 50 random games and replayed every single move in the practice copy to make sure there were zero rule mistakes. | **100% match** across all 11,508 moves (including multi-capture chains). |
+| 2026-12-22 | Confirmed cloud accounts stay separate | Verified that Jar Game does not touch the `somalipolls` cloud project. | Completely separate; Colab uses Google AI Ultra only. |
+| 2026-12-22 | Ran first quick training on the laptop | Let the AI play against slightly mutated versions of itself on this laptop to learn basic strategy. | Beat a random player 12 out of 12 times. |
+| 2026-12-22 | Trained stronger models on Google Colab | Used Google's faster cloud computer (with a T4 graphics card) to run a longer training session and also test a small neural network. | Both trained models saved and downloaded back to the project. |
+| 2026-12-22 | Held a tournament inside the real game | Made the laptop-trained bot, the Colab-trained bot, and the neural network play fair home-and-away matches (playing both sides) to see which was actually best. | The **Colab strategy bot** won clearly (**70% win/draw rate** against the laptop bot). The neural network needed way more practice games to catch up. |
+| 2026-12-22 | Put the winning AI into the Jar Game app | Replaced the old weak bot with the winning Colab AI, added multi-move planning (thinking ahead), and made it think in the background so the screen stays smooth. | Clean checks, 6–0 vs random, ready to build onto a phone whenever approved. |
+| 2026-12-22 | Started Git history & living documentation | Created a local Git repository and wrote this report so every future change and test result is tracked and ready to export as a PDF. | Initial commit `a471015` saved on `main`. |
+
+---
+
+## 6. Future Steps (Roadmap)
+- [x] Audit existing JarGame AI and rules
+- [x] Build exact Python simulator and verify 100% parity (50 games / 11,508 plies)
+- [x] Train baseline locally and on Google Colab Pro+ (Tesla T4)
+- [x] Benchmark all models head-to-head inside Dart and integrate the winner
+- [x] Initialize local Git repository on `main`
+- [ ] **Push to GitHub**: Create an empty repository, add `origin`, and run `git push -u origin main`.
+- [ ] **Build & Playtest APK**: Confirm and run `flutter build apk` to test the depth-3 AI on a physical Android device.
+- [ ] **Add Difficulty Levels in UI**: Expose Easy / Medium / Hard in `lib/main.dart` (search depth 1 / 2 / 3).
+- [ ] **Larger Colab Training (Tier 1+)**: Generate 5,000–20,000 depth-2+ games with 8-fold symmetry augmentation, retrain `TinyNNUE`, and benchmark again before replacing production weights.
+- [ ] **Optional Tier 2**: AlphaZero-style policy+value ResNet with MCTS on Colab if pushing beyond alpha-beta.
+- [ ] **PDF Export**: Convert this document (`docs/AI_TRAINING_LOG.md`) into a formatted PDF milestone report once the next phase is complete.
