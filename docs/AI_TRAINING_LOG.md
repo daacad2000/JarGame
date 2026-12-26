@@ -50,7 +50,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | **Production Model (`TinyNNUEEvaluator.v2`)** | PyTorch MLP `14 → 64 → 32 → 1` (`ReLU`, `ReLU`, `Tanh`, **3,073 params**), compiled to pure-Dart `lib/nnue_v2_weights.dart` (`33,599 bytes`), zero native ML plugins |
 | **Previous Baseline (`LinearJarEvaluator`)** | 14-weight dot product retained as fallback (`training/models/baseline_weights.json`, `841 bytes`) |
 | **Search Algorithm** | Alpha-Beta search with move ordering (captures first, edges/corners during placement) and chain-capture continuation (does not decrement depth mid-chain) |
-| **Default Search Depth & Variety** | **Easy**: `depth=1`, `randomMoveProb=0.28` (+ `0.08` tie-break jitter) · **Medium**: `depth=2`, `randomMoveProb=0.08` · **Hard**: `depth=3` (placement capped at `2`), `randomMoveProb=0.0` |
+| **5-Level Difficulty Ladder** | **Lv 1 Beginner** (`d=1`, `45%`) · **Lv 2 Easy** (`d=1`, `25%`) · **Lv 3 Medium** (`d=2`, `10%`) · **Lv 4 Hard** (`d=2`, `0%`) · **Lv 5 Master** (`d=3`, `0%`, placement capped at `2`) |
 | **Concurrency** | Executed off the UI thread via Dart `Isolate.run` (`40,000`-node budget) on native platforms; synchronous with `8,000`-node budget on Flutter Web (`identical(0, 0.0)`) |
 | **UI & Playtesting Features** | Easy (`depth=1`) / Medium (`depth=2`) / Hard (`depth=3`) toggle, scrollable live Move History strip (amber-coded chains), Export Game JSON button (clipboard + fallback dialog), **last-turn board path highlights** (numbered `1, 2, 3...` badges + red `×` capture markers), **step-by-step AI playback** (`520ms`/step), **Single vs `CHAIN ×N` summary pill**, and **Replay Last Turn** button |
 | **Safety Guards** | `makeComputerMove()` stops immediately on `!moved`, caps loop iterations at `12`, and yields `50ms` between multi-step AI moves so Web never freezes |
@@ -175,6 +175,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-26 | Calibrated Easy / Medium / Hard difficulty | Added controlled randomness and tie-break jitter (`Easy`: 28%, `Medium`: 8%, `Hard`: 0%) so Easy feels fair and stops repeating idle moves, and shut down the local web server. | `dart analyze`: **No issues found**; `test_dart_ai.dart`: `6–0` vs Random. |
 | 2026-12-26 | Classic Crafted Wood board redesign | Redesigned the board with a deep walnut frame, alternating warm maple/sand squares, larger responsive 3D pawns (Obsidian vs Ivory, 78% of square with radial gradients and shadows), green valid-move dots in Phase 2, and `N left • M cap` status pills. | `dart analyze`: **No issues found**. |
 | 2026-12-26 | Fourth live match — first human win! (`game_004.json`) | Tested the redesigned board and calibrated Easy mode (`depth=1`, `28%` variety). | **Human won 10–3** by trapping both `O` corners in 48 moves; 100% parity OK. |
+| 2026-12-26 | Upgraded to 5-level difficulty ladder | Replaced the 3-button toggle with a compact `1 | 2 | 3 | 4 | 5` selector (**Beginner, Easy, Medium, Hard, Master**) backed by real search depth + variety settings. | `dart analyze`: **No issues found**; rebuilt release Web app. |
 
 ---
 

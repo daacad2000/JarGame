@@ -12,14 +12,22 @@ void main() {
 }
 
 enum AIDifficulty {
-  easy('Easy', 1, 0.28),
-  medium('Medium', 2, 0.08),
-  hard('Hard', 3, 0.0);
+  beginner(1, 'Beginner', 1, 0.45),
+  easy(2, 'Easy', 1, 0.25),
+  medium(3, 'Medium', 2, 0.10),
+  hard(4, 'Hard', 2, 0.0),
+  master(5, 'Master', 3, 0.0);
 
+  final int level;
   final String label;
   final int searchDepth;
   final double randomMoveProb;
-  const AIDifficulty(this.label, this.searchDepth, this.randomMoveProb);
+  const AIDifficulty(
+    this.level,
+    this.label,
+    this.searchDepth,
+    this.randomMoveProb,
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -50,7 +58,7 @@ class _JarGamePageState extends State<JarGamePage> {
   final ScrollController _moveScrollController = ScrollController();
   String _trainingStatus = "Initializing...";
   bool isVsComputer = false;
-  AIDifficulty _difficulty = AIDifficulty.hard;
+  AIDifficulty _difficulty = AIDifficulty.master;
   bool _isReplaying = false;
   int? _replayStepCount; // null = show full last turn
 
@@ -254,7 +262,7 @@ class _JarGamePageState extends State<JarGamePage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              "AI Enabled ('O', ${_difficulty.label} - depth ${_difficulty.searchDepth})",
+              "AI Enabled ('O', Level ${_difficulty.level} • ${_difficulty.label})",
             ),
           ),
         );
@@ -280,7 +288,7 @@ class _JarGamePageState extends State<JarGamePage> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text("Difficulty: ${diff.label} (depth ${diff.searchDepth})"),
+        content: Text("Level ${diff.level} • ${diff.label} (depth ${diff.searchDepth})"),
         duration: const Duration(seconds: 1),
       ),
     );
@@ -289,7 +297,7 @@ class _JarGamePageState extends State<JarGamePage> {
   Future<void> _exportGameJson() async {
     final data = game.exportGameLog(
       vsComputer: isVsComputer,
-      difficulty: _difficulty.name,
+      difficulty: 'lv${_difficulty.level}_${_difficulty.name}',
     );
     final pretty = const JsonEncoder.withIndent('  ').convert(data);
     await Clipboard.setData(ClipboardData(text: pretty));
@@ -473,17 +481,30 @@ class _JarGamePageState extends State<JarGamePage> {
                 if (isVsComputer)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: SegmentedButton<AIDifficulty>(
-                      segments: AIDifficulty.values
-                          .map(
-                            (d) => ButtonSegment<AIDifficulty>(
-                              value: d,
-                              label: Text(d.label),
-                            ),
-                          )
-                          .toList(),
-                      selected: {_difficulty},
-                      onSelectionChanged: (sel) => _setDifficulty(sel.first),
+                    child: Column(
+                      children: [
+                        SegmentedButton<AIDifficulty>(
+                          segments: AIDifficulty.values
+                              .map(
+                                (d) => ButtonSegment<AIDifficulty>(
+                                  value: d,
+                                  label: Text('${d.level}'),
+                                ),
+                              )
+                              .toList(),
+                          selected: {_difficulty},
+                          onSelectionChanged: (sel) => _setDifficulty(sel.first),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Level ${_difficulty.level} • ${_difficulty.label}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.brown.shade700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 if (game.lastTurnSummary.isNotEmpty)
