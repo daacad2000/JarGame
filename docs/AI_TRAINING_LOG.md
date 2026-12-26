@@ -50,7 +50,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | **Production Model (`TinyNNUEEvaluator.v2`)** | PyTorch MLP `14 → 64 → 32 → 1` (`ReLU`, `ReLU`, `Tanh`, **3,073 params**), compiled to pure-Dart `lib/nnue_v2_weights.dart` (`33,599 bytes`), zero native ML plugins |
 | **Previous Baseline (`LinearJarEvaluator`)** | 14-weight dot product retained as fallback (`training/models/baseline_weights.json`, `841 bytes`) |
 | **Search Algorithm** | Alpha-Beta search with move ordering (captures first, edges/corners during placement) and chain-capture continuation (does not decrement depth mid-chain) |
-| **Default Search Depth** | Movement: `depth = 3`; Placement: `depth = 2` (top 10 ordered candidates) |
+| **Default Search Depth & Variety** | **Easy**: `depth=1`, `randomMoveProb=0.28` (+ `0.08` tie-break jitter) · **Medium**: `depth=2`, `randomMoveProb=0.08` · **Hard**: `depth=3` (placement capped at `2`), `randomMoveProb=0.0` |
 | **Concurrency** | Executed off the UI thread via Dart `Isolate.run` (`40,000`-node budget) on native platforms; synchronous with `8,000`-node budget on Flutter Web (`identical(0, 0.0)`) |
 | **UI & Playtesting Features** | Easy (`depth=1`) / Medium (`depth=2`) / Hard (`depth=3`) toggle, scrollable live Move History strip (amber-coded chains), Export Game JSON button (clipboard + fallback dialog), **last-turn board path highlights** (numbered `1, 2, 3...` badges + red `×` capture markers), **step-by-step AI playback** (`520ms`/step), **Single vs `CHAIN ×N` summary pill**, and **Replay Last Turn** button |
 | **Safety Guards** | `makeComputerMove()` stops immediately on `!moved`, caps loop iterations at `12`, and yields `50ms` between multi-step AI moves so Web never freezes |
@@ -171,6 +171,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-26 | Added move visibility & chain replay UI | Highlighted the last turn on the board with numbered path badges and red `×` capture markers, slowed AI multi-step moves to `520ms` per hop, added a single-vs-chain summary pill, amber chain chips in Move History, and a **Replay** button. | `dart analyze`: **No issues found**; `test_dart_ai.dart`: `6–0` vs Random. |
 | 2026-12-26 | Second live Human vs Hard AI match (`NNUE v2`) | Played a full match against the new **NNUE v2** AI in the browser with the new move highlights and saved the JSON log (`game_002.json`). | **NNUE v2 won 11–2** by blockade in 50 moves (4-piece chain capture); 100% parity OK. |
 | 2026-12-26 | Third live Human vs Easy AI match (`NNUE v2`) | Tested **Easy** mode (`depth=1`) and saved `game_003.json`. Learned that even depth 1 is still strong because of NNUE v2's smart board sense, and sometimes shuffles back-and-forth when idle. | **NNUE v2 won 12–4** (cleared all `X` pieces) in 85 moves; 100% parity OK. |
+| 2026-12-26 | Calibrated Easy / Medium / Hard difficulty | Added controlled randomness and tie-break jitter (`Easy`: 28%, `Medium`: 8%, `Hard`: 0%) so Easy feels fair and stops repeating idle moves, and shut down the local web server. | `dart analyze`: **No issues found**; `test_dart_ai.dart`: `6–0` vs Random. |
 
 ---
 

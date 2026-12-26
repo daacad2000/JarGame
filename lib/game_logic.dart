@@ -111,9 +111,18 @@ class JarGame {
     _initGame();
   }
 
-  void enableAI(BotDNA dna, {int searchDepth = 3}) {
+  void enableAI(
+    BotDNA dna, {
+    int searchDepth = 3,
+    double randomMoveProb = 0.0,
+  }) {
     // AI always plays 'O' for now
-    aiPlayer = AIBot(dna, PieceType.o, searchDepth: searchDepth);
+    aiPlayer = AIBot(
+      dna,
+      PieceType.o,
+      searchDepth: searchDepth,
+      randomMoveProb: randomMoveProb,
+    );
   }
 
   /// Export the full match history as a JSON-ready map for analysis or Colab.

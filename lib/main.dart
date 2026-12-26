@@ -12,13 +12,14 @@ void main() {
 }
 
 enum AIDifficulty {
-  easy('Easy', 1),
-  medium('Medium', 2),
-  hard('Hard', 3);
+  easy('Easy', 1, 0.28),
+  medium('Medium', 2, 0.08),
+  hard('Hard', 3, 0.0);
 
   final String label;
   final int searchDepth;
-  const AIDifficulty(this.label, this.searchDepth);
+  final double randomMoveProb;
+  const AIDifficulty(this.label, this.searchDepth, this.randomMoveProb);
 }
 
 class MyApp extends StatelessWidget {
@@ -192,7 +193,11 @@ class _JarGamePageState extends State<JarGamePage> {
       isVsComputer = !isVsComputer;
       game.resetGame();
       if (isVsComputer) {
-        game.enableAI(trainedDNA, searchDepth: _difficulty.searchDepth);
+        game.enableAI(
+          trainedDNA,
+          searchDepth: _difficulty.searchDepth,
+          randomMoveProb: _difficulty.randomMoveProb,
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -213,7 +218,11 @@ class _JarGamePageState extends State<JarGamePage> {
     setState(() {
       _difficulty = diff;
       if (isVsComputer) {
-        game.enableAI(trainedDNA, searchDepth: diff.searchDepth);
+        game.enableAI(
+          trainedDNA,
+          searchDepth: diff.searchDepth,
+          randomMoveProb: diff.randomMoveProb,
+        );
       }
     });
     ScaffoldMessenger.of(context).showSnackBar(
@@ -382,6 +391,7 @@ class _JarGamePageState extends State<JarGamePage> {
                   game.enableAI(
                     trainedDNA,
                     searchDepth: _difficulty.searchDepth,
+                    randomMoveProb: _difficulty.randomMoveProb,
                   );
                 }
               });

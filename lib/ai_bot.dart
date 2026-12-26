@@ -689,10 +689,16 @@ List<int>? _searchBestAction(
   JarEvaluator evaluator,
   int depth, {
   int maxNodes = 25000,
+  double randomMoveProb = 0.0,
 }) {
   final legal = state.getLegalActions();
   if (legal.isEmpty) return null;
   if (legal.length == 1) return legal.first;
+
+  final rng = randomMoveProb > 0.0 ? Random() : null;
+  if (rng != null && rng.nextDouble() < randomMoveProb) {
+    return legal[rng.nextInt(legal.length)];
+  }
 
   List<List<int>> candidates = legal;
   if (state.phase == 0 && depth >= 2 && legal.length > 10) {
@@ -710,8 +716,12 @@ List<int>? _searchBestAction(
     final child = state.clone();
     child.applyAction(act);
     final nextDepth = child.isChainCapturing ? depth : depth - 1;
-    final score = _alphabeta(
+    double score = _alphabeta(
         child, nextDepth, -1e18, 1e18, rootPlayer, evaluator, budget);
+    if (rng != null) {
+      // Slight tie-break jitter prevents repetitive back-and-forth shuffling
+      score += rng.nextDouble() * 0.08;
+    }
     if (score > bestScore) {
       bestScore = score;
       bestAct = act;
@@ -727,12 +737,14 @@ class AIBot {
   final PieceType myPieceType;
   final JarEvaluator evaluator;
   final int searchDepth;
+  final double randomMoveProb;
 
   AIBot(
     this.dna,
     this.myPieceType, {
     JarEvaluator? evaluator,
     this.searchDepth = 3,
+    this.randomMoveProb = 0.0,
   }) : evaluator = evaluator ?? TinyNNUEEvaluator.v2();
 
   /// Compute the best placement or movement action off the UI thread on native
@@ -741,10 +753,25 @@ class AIBot {
     final state = _SearchState.fromGame(game);
     final eval = evaluator;
     final depth = state.phase == 0 ? min(searchDepth, 2) : searchDepth;
+    final rProb = randomMoveProb;
     if (identical(0, 0.0)) {
-      return _searchBestAction(state, eval, depth, maxNodes: 8000);
+      return _searchBestAction(
+        state,
+        eval,
+        depth,
+        maxNodes: 8000,
+        randomMoveProb: rProb,
+      );
     }
-    return Isolate.run(() => _searchBestAction(state, eval, depth, maxNodes: 40000));
+    return Isolate.run(
+      () => _searchBestAction(
+        state,
+        eval,
+        depth,
+        maxNodes: 40000,
+        randomMoveProb: rProb,
+      ),
+    );
   }
 
   /// Synchronous search helper (used by CLI tests and fallback paths).
