@@ -188,6 +188,59 @@ class _JarGamePageState extends State<JarGamePage> {
     );
   }
 
+  /// Compute legal destination squares for the currently selected piece.
+  Set<Position> _validTargetsForSelection() {
+    final sel = game.selectedPosition;
+    if (game.isGameOver ||
+        game.currentPhase != GamePhase.movement ||
+        sel == null) {
+      return const {};
+    }
+    if (game.aiPlayer != null && game.currentPlayer == game.aiPlayer!.myPieceType) {
+      return const {};
+    }
+
+    const dirs = [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ];
+    final targets = <Position>{};
+    for (final d in dirs) {
+      final nr = sel.row + d[0];
+      final nc = sel.col + d[1];
+      if (nr < 0 || nr >= 5 || nc < 0 || nc >= 5) continue;
+      if (game.board[nr][nc] != PieceType.empty) continue;
+      if (game.isChainCapturing) {
+        // Simulate move to check if it yields a capture
+        final p = game.currentPlayer;
+        final opp = p == PieceType.x ? PieceType.o : PieceType.x;
+        game.board[nr][nc] = p;
+        game.board[sel.row][sel.col] = PieceType.empty;
+        bool caps = false;
+        for (final cd in dirs) {
+          final cr = nr + cd[0];
+          final cc = nc + cd[1];
+          final fr = nr + 2 * cd[0];
+          final fc = nc + 2 * cd[1];
+          if (cr >= 0 && cr < 5 && cc >= 0 && cc < 5 &&
+              fr >= 0 && fr < 5 && fc >= 0 && fc < 5 &&
+              game.board[cr][cc] == opp &&
+              game.board[fr][fc] == p) {
+            caps = true;
+            break;
+          }
+        }
+        game.board[sel.row][sel.col] = p;
+        game.board[nr][nc] = PieceType.empty;
+        if (!caps) continue;
+      }
+      targets.add(Position(nr, nc));
+    }
+    return targets;
+  }
+
   void _toggleAI() {
     setState(() {
       isVsComputer = !isVsComputer;
@@ -477,110 +530,194 @@ class _JarGamePageState extends State<JarGamePage> {
           ),
           Expanded(
             child: Center(
-              child: AspectRatio(
-                aspectRatio: 1.0,
-                child: GridView.builder(
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 5,
-                  ),
-                  itemCount: 25,
-                  itemBuilder: (context, index) {
-                    int row = index ~/ 5;
-                    int col = index % 5;
-                    PieceType piece = game.board[row][col];
-                    final isSelected = game.selectedPosition != null &&
-                        game.selectedPosition!.row == row &&
-                        game.selectedPosition!.col == col;
-                    final hl = _cellHighlight(row, col);
-
-                    final Color accent =
-                        hl.isChain ? Colors.deepOrange : Colors.blue.shade700;
-                    Color bgColor = Colors.brown[100]!;
-                    if (hl.isCaptured) {
-                      bgColor = Colors.red.shade100;
-                    } else if (hl.isFinal) {
-                      bgColor = hl.isChain
-                          ? Colors.amber.shade200
-                          : Colors.blue.shade100;
-                    } else if (hl.isOrigin || hl.stepBadge != null) {
-                      bgColor = hl.isChain
-                          ? Colors.amber.shade50
-                          : Colors.blue.shade50;
-                    }
-
-                    Color borderColor = Colors.brown;
-                    double borderWidth = 1.0;
-                    if (isSelected) {
-                      borderColor = Colors.green;
-                      borderWidth = 3.0;
-                    } else if (hl.isFinal) {
-                      borderColor = accent;
-                      borderWidth = 3.0;
-                    } else if (hl.isCaptured) {
-                      borderColor = Colors.red.shade400;
-                      borderWidth = 2.0;
-                    } else if (hl.isOrigin || hl.stepBadge != null) {
-                      borderColor = accent.withValues(alpha: 0.65);
-                      borderWidth = 2.0;
-                    }
-
-                    return GestureDetector(
-                      onTap: () => _handleTap(row, col),
-                      child: Container(
-                        margin: const EdgeInsets.all(2.0),
-                        decoration: BoxDecoration(
-                          color: bgColor,
-                          border: Border.all(
-                            color: borderColor,
-                            width: borderWidth,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: AspectRatio(
+                  aspectRatio: 1.0,
+                  child: Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF4E342E), // Deep walnut frame
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x55000000),
+                          blurRadius: 14,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Builder(
+                      builder: (context) {
+                        final validTargets = _validTargetsForSelection();
+                        return GridView.builder(
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 5,
+                            mainAxisSpacing: 4,
+                            crossAxisSpacing: 4,
                           ),
-                        ),
-                        child: Stack(
-                          children: [
-                            Center(
-                              child: _buildPieceWidget(piece),
-                            ),
-                            if (hl.isCaptured && piece == PieceType.empty)
-                              Center(
-                                child: Text(
-                                  '×',
-                                  style: TextStyle(
-                                    color: Colors.red.shade600,
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.bold,
-                                    height: 1.0,
+                          itemCount: 25,
+                          itemBuilder: (context, index) {
+                            final row = index ~/ 5;
+                            final col = index % 5;
+                            final piece = game.board[row][col];
+                            final isSelected = game.selectedPosition != null &&
+                                game.selectedPosition!.row == row &&
+                                game.selectedPosition!.col == col;
+                            final isValidTarget =
+                                validTargets.contains(Position(row, col));
+                            final hl = _cellHighlight(row, col);
+
+                            final isLight = (row + col).isEven;
+                            final baseSquare = isLight
+                                ? const Color(0xFFE6CFA8) // Warm maple
+                                : const Color(0xFFD8BA8B); // Warm sand
+
+                            final Color accent = hl.isChain
+                                ? const Color(0xFFE65100)
+                                : const Color(0xFF1D4ED8);
+
+                            Color bgColor = baseSquare;
+                            if (hl.isCaptured) {
+                              bgColor = const Color(0xFFF6C7C7);
+                            } else if (hl.isFinal) {
+                              bgColor = hl.isChain
+                                  ? const Color(0xFFFDE0A6)
+                                  : const Color(0xFFCDE0FB);
+                            } else if (hl.isOrigin || hl.stepBadge != null) {
+                              bgColor = hl.isChain
+                                  ? const Color(0xFFFBEBD0)
+                                  : const Color(0xFFDFEAFB);
+                            }
+
+                            Color borderColor = const Color(0x405D4037);
+                            double borderWidth = 1.0;
+                            if (isSelected) {
+                              borderColor = const Color(0xFF10B981);
+                              borderWidth = 3.0;
+                            } else if (hl.isFinal) {
+                              borderColor = accent;
+                              borderWidth = 3.0;
+                            } else if (hl.isCaptured) {
+                              borderColor = const Color(0xFFDC2626);
+                              borderWidth = 2.0;
+                            } else if (hl.isOrigin || hl.stepBadge != null) {
+                              borderColor = accent.withValues(alpha: 0.7);
+                              borderWidth = 2.0;
+                            }
+
+                            return GestureDetector(
+                              onTap: () => _handleTap(row, col),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                decoration: BoxDecoration(
+                                  color: bgColor,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: borderColor,
+                                    width: borderWidth,
                                   ),
                                 ),
-                              ),
-                            if (hl.stepBadge != null)
-                              Positioned(
-                                top: 2,
-                                right: 2,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: accent,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '${hl.stepBadge}',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
+                                child: Stack(
+                                  children: [
+                                    // Subtle center mark on (2,2)
+                                    if (row == 2 &&
+                                        col == 2 &&
+                                        piece == PieceType.empty &&
+                                        !isValidTarget &&
+                                        !hl.isCaptured)
+                                      Center(
+                                        child: Container(
+                                          width: 10,
+                                          height: 10,
+                                          decoration: const BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: Color(0x445D4037),
+                                          ),
+                                        ),
+                                      ),
+                                    // Pawn widget (responsive 78% of square)
+                                    Center(
+                                      child: _buildPieceWidget(
+                                        piece,
+                                        isSelected: isSelected,
+                                      ),
                                     ),
-                                  ),
+                                    // Subtle green dot for valid movement targets
+                                    if (isValidTarget &&
+                                        piece == PieceType.empty)
+                                      Center(
+                                        child: Container(
+                                          width: 18,
+                                          height: 18,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: const Color(0xFF10B981)
+                                                .withValues(alpha: 0.75),
+                                            border: Border.all(
+                                              color: Colors.white,
+                                              width: 2,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    // Red X marker on captured squares
+                                    if (hl.isCaptured &&
+                                        piece == PieceType.empty)
+                                      Center(
+                                        child: Text(
+                                          '×',
+                                          style: TextStyle(
+                                            color: Colors.red.shade700,
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.bold,
+                                            height: 1.0,
+                                          ),
+                                        ),
+                                      ),
+                                    // Numbered step badge for last turn / chains
+                                    if (hl.stepBadge != null)
+                                      Positioned(
+                                        top: 3,
+                                        right: 3,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 5,
+                                            vertical: 1,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: accent,
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                            boxShadow: const [
+                                              BoxShadow(
+                                                color: Color(0x33000000),
+                                                blurRadius: 2,
+                                                offset: Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Text(
+                                            '${hl.stepBadge}',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -705,52 +842,121 @@ class _JarGamePageState extends State<JarGamePage> {
     );
   }
 
-  Widget _buildPieceWidget(PieceType piece) {
+  Widget _buildPieceWidget(PieceType piece, {bool isSelected = false}) {
     if (piece == PieceType.empty) return const SizedBox();
 
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: piece == PieceType.x ? Colors.black : Colors.white,
-        border: Border.all(color: Colors.black),
-      ),
-      child: Center(
-        child: Text(
-          piece == PieceType.x ? 'X' : 'O',
-          style: TextStyle(
-            color: piece == PieceType.x ? Colors.white : Colors.black,
-            fontWeight: FontWeight.bold,
+    final isX = piece == PieceType.x;
+    return FractionallySizedBox(
+      widthFactor: 0.78,
+      heightFactor: 0.78,
+      child: AnimatedScale(
+        scale: isSelected ? 1.08 : 1.0,
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        child: Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              center: const Alignment(-0.32, -0.36),
+              radius: 0.9,
+              colors: isX
+                  ? const [Color(0xFF5A6577), Color(0xFF1A202C)]
+                  : const [Color(0xFFFFFFFF), Color(0xFFE5D8C5)],
+            ),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF10B981)
+                  : (isX ? const Color(0xFF0F172A) : const Color(0xFF9C7A54)),
+              width: isSelected ? 2.8 : 1.8,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: isSelected
+                    ? const Color(0x6610B981)
+                    : const Color(0x55000000),
+                blurRadius: isSelected ? 10 : 5,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: Text(
+                  isX ? 'X' : 'O',
+                  style: TextStyle(
+                    color: isX
+                        ? const Color(0xFFF1F5F9)
+                        : const Color(0xFF5D4037),
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildCaptureInfo(PieceType player, int count) {
-    return Row(
-      children: [
-        Text(
-          "Captured by ${player == PieceType.x ? 'X' : 'O'}: ",
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        Row(
-          children: List.generate(
-            count,
-            (index) => Container(
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              width: 15,
-              height: 15,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: player == PieceType.x ? Colors.white : Colors.black,
-                border: Border.all(color: Colors.black),
+  Widget _buildCaptureInfo(PieceType player, int capturedCount) {
+    final isX = player == PieceType.x;
+    final oppCaptured = isX ? game.oCapturedCount : game.xCapturedCount;
+    final remaining = 12 - oppCaptured;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5EFE6),
+        border: Border.all(color: const Color(0xFFD2BEA0)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                center: const Alignment(-0.3, -0.35),
+                radius: 0.9,
+                colors: isX
+                    ? const [Color(0xFF5A6577), Color(0xFF1A202C)]
+                    : const [Color(0xFFFFFFFF), Color(0xFFE5D8C5)],
+              ),
+              border: Border.all(
+                color: isX ? const Color(0xFF0F172A) : const Color(0xFF9C7A54),
+                width: 1.5,
+              ),
+            ),
+            child: Center(
+              child: Text(
+                isX ? 'X' : 'O',
+                style: TextStyle(
+                  color: isX ? Colors.white : const Color(0xFF5D4037),
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Text(
+            '$remaining left  •  $capturedCount cap',
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+              color: Color(0xFF3E2723),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -172,6 +172,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-26 | Second live Human vs Hard AI match (`NNUE v2`) | Played a full match against the new **NNUE v2** AI in the browser with the new move highlights and saved the JSON log (`game_002.json`). | **NNUE v2 won 11–2** by blockade in 50 moves (4-piece chain capture); 100% parity OK. |
 | 2026-12-26 | Third live Human vs Easy AI match (`NNUE v2`) | Tested **Easy** mode (`depth=1`) and saved `game_003.json`. Learned that even depth 1 is still strong because of NNUE v2's smart board sense, and sometimes shuffles back-and-forth when idle. | **NNUE v2 won 12–4** (cleared all `X` pieces) in 85 moves; 100% parity OK. |
 | 2026-12-26 | Calibrated Easy / Medium / Hard difficulty | Added controlled randomness and tie-break jitter (`Easy`: 28%, `Medium`: 8%, `Hard`: 0%) so Easy feels fair and stops repeating idle moves, and shut down the local web server. | `dart analyze`: **No issues found**; `test_dart_ai.dart`: `6–0` vs Random. |
+| 2026-12-26 | Classic Crafted Wood board redesign | Redesigned the board with a deep walnut frame, alternating warm maple/sand squares, larger responsive 3D pawns (Obsidian vs Ivory, 78% of square with radial gradients and shadows), green valid-move dots in Phase 2, and `N left • M cap` status pills. | `dart analyze`: **No issues found**. |
 
 ---
 
@@ -184,7 +185,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 - [x] **Push to GitHub**: Added `origin` (`https://github.com/daacad2000/JarGame.git`) and pushed `main`.
 - [x] **Add Difficulty Levels in UI**: Added Easy / Medium / Hard (`depth 1 / 2 / 3`) `SegmentedButton` in `lib/main.dart`, plus live Move History tracker and Export Game JSON button.
 - [x] **Browser Playtest (Game 1)**: Built Flutter Web release bundle, played Human vs Hard AI (`game_001.json`: AI won 10–2 by blockade), and verified 100% live parity.
-- [x] **Move Visibility & Chain Replay UI**: Implemented last-turn board highlights (`1, 2, 3...` badges + red `×` captures), `520ms` step-by-step AI playback, single-vs-`CHAIN ×N` summary pill, amber chain chips, and **Replay** button (`dart analyze`: 0 issues).
+- [x] **Classic Crafted Wood Board Redesign**: Deep walnut frame, alternating maple/sand squares, responsive 3D Obsidian vs Ivory pawns (`78%` of square), emerald valid-move dots, and `left • cap` counter pills (`dart analyze`: 0 issues).
 - [ ] **Build & Playtest APK**: Confirm and run `flutter build apk` once ready for Android testing.
 - [x] **Build NNUE v2 Pipeline**: Created `training/train_nnue_v2.py` and `training/JarGame_NNUE_v2_Colab.ipynb` (parallel depth-2 self-play, blended targets, human game ingestion, game-level train/val split, early stopping, paired X/O gate). Local dry-run passed (`4.5 games/s`, 2 workers, depth 2).
 - [x] **Run NNUE v2 on Colab & Integrate**: Trained 4,000 depth-2 games + `game_001.json` (`best_val_mse = 0.15063`), benchmarked in Dart (`0.813` vs v1, `0.667` vs Linear d=2, `0.500` vs Linear d=3), and promoted `TinyNNUEEvaluator.v2()` (`lib/nnue_v2_weights.dart`) into `lib/ai_bot.dart`.
