@@ -50,7 +50,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | **Production Model (`TinyNNUEEvaluator.v2`)** | PyTorch MLP `14 → 64 → 32 → 1` (`ReLU`, `ReLU`, `Tanh`, **3,073 params**), compiled to pure-Dart `lib/nnue_v2_weights.dart` (`33,599 bytes`), zero native ML plugins |
 | **Previous Baseline (`LinearJarEvaluator`)** | 14-weight dot product retained as fallback (`training/models/baseline_weights.json`, `841 bytes`) |
 | **Search Algorithm** | Alpha-Beta search with move ordering (captures first, edges/corners during placement) and chain-capture continuation (does not decrement depth mid-chain) |
-| **5-Level Difficulty Ladder** | **Lv 1 Beginner** (`d=1`, `45%`) · **Lv 2 Easy** (`d=1`, `25%`) · **Lv 3 Medium** (`d=2`, `10%`) · **Lv 4 Hard** (`d=2`, `0%`) · **Lv 5 Master** (`d=3`, `0%`, placement capped at `2`) |
+| **5-Level Difficulty Ladder** | **Lv 1 Beginner** (`d=1`, `45%`) · **Lv 2 Easy** (`d=1`, `25%`) · **Lv 3 Medium** (`d=2`, `10%`) · **Lv 4 Hard** (`d=2`, `0%`) · **Lv 5 Master** (`d=3`, `0%`, placement capped at `2` — **boosted to `depth=4` on final 2 placement turns `<= 4` pieces left, with randomness disabled**) |
 | **Concurrency** | Executed off the UI thread via Dart `Isolate.run` (`40,000`-node budget) on native platforms; synchronous with `8,000`-node budget on Flutter Web (`identical(0, 0.0)`) |
 | **UI & Playtesting Features** | Easy (`depth=1`) / Medium (`depth=2`) / Hard (`depth=3`) toggle, scrollable live Move History strip (amber-coded chains), Export Game JSON button (clipboard + fallback dialog), **last-turn board path highlights** (numbered `1, 2, 3...` badges + red `×` capture markers), **step-by-step AI playback** (`520ms`/step), **Single vs `CHAIN ×N` summary pill**, and **Replay Last Turn** button |
 | **Safety Guards** | `makeComputerMove()` stops immediately on `!moved`, caps loop iterations at `12`, and yields `50ms` between multi-step AI moves so Web never freezes |
@@ -146,6 +146,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | `game_003.json` | Easy (`depth = 1`, **NNUE v2**, AI = `O`, Human = `X`) | 85 | **AI (`O`)** | 4 / 12 | Total depletion (0 `X` left) | **100% live parity OK**; even at depth 1, NNUE v2 won 12–4 (notable back-and-forth shuffling at plies 43–63 suggesting Easy could benefit from randomness/softmax) |
 | `game_004.json` | Easy (`depth = 1`, `28%` variety, **NNUE v2**, AI = `O`, Human = `X`) | 48 | **Human (`X`)** | 10 / 3 | Blockade (2 `O` cornered) | **100% live parity OK**; first human victory! Calibrated Easy felt lively with zero shuffling; Human landed **4 separate 2-hit chains** |
 | `game_005.json` | **Lv 3 Medium** (`depth = 2`, `10%` variety, **NNUE v2**, AI = `O`, Human = `X`) | 26 | **Human (`X`)** | 4 / 0 | Blockade (1-turn KO!) | **100% live parity OK**; AI blundered its final placement (`(1,2)`/`(4,2)`) leaving `(2,2)` open, allowing a **2-hop / 4-piece double-double chain blockade** |
+| `game_006.json` | **Lv 4 Hard** (`depth = 2`, `0%` variety, **NNUE v2**, AI = `O`, Human = `X`) | 25 | **Human (`X`)** | 1 / 0 | Blockade (1-move KO!) | **100% live parity OK**; exposed final-placement horizon blindness (`depth=2` stopped before Phase 2 ply 25!). **Fixed** via `_effectiveDepth` (`depth=4` when `<=4` pieces left) |
 
 *Note on speed*: The linear evaluator ran **~4–5× faster** than the NNUE in Dart (`0.17s` vs `0.67s–0.86s` per 12 games at depth 2), allowing deeper lookahead on mobile devices.
 
@@ -178,6 +179,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-26 | Fourth live match — first human win! (`game_004.json`) | Tested the redesigned board and calibrated Easy mode (`depth=1`, `28%` variety). | **Human won 10–3** by trapping both `O` corners in 48 moves; 100% parity OK. |
 | 2026-12-26 | Upgraded to 5-level difficulty ladder | Replaced the 3-button toggle with a compact `1 | 2 | 3 | 4 | 5` selector (**Beginner, Easy, Medium, Hard, Master**) backed by real search depth + variety settings. | `dart analyze`: **No issues found**; rebuilt release Web app. |
 | 2026-12-26 | Fifth live match — 26-move Human KO (`game_005.json`) | Beat **Lv 3 Medium** in a single Phase 2 turn by exploiting a final-placement blunder at `(1,2)`/`(4,2)` with two back-to-back double captures. | **Human won 4–0** by blockade in 26 moves; 100% parity OK. Key training lesson for NNUE v3! |
+| 2026-12-26 | Sixth live match (`game_006.json`) + Horizon Fix | Beat **Lv 4 Hard** in 25 moves by exposing a real blind spot: the AI stopped thinking 1 move before Phase 2 started on its final placement turn. Fixed it to look 4 moves ahead when `≤ 4` pieces remain (and skip randomness there). | **Verified fixed on both games**: now blocks `(2,2)` in `game_005` and leaves safe `(0,2)` empty in `game_006`. |
 
 ---
 

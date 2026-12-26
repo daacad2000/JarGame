@@ -696,7 +696,9 @@ List<int>? _searchBestAction(
   if (legal.length == 1) return legal.first;
 
   final rng = randomMoveProb > 0.0 ? Random() : null;
-  if (rng != null && rng.nextDouble() < randomMoveProb) {
+  final inEndPlacement =
+      state.phase == 0 && (state.xToPlace + state.oToPlace) <= 4;
+  if (rng != null && !inEndPlacement && rng.nextDouble() < randomMoveProb) {
     return legal[rng.nextInt(legal.length)];
   }
 
@@ -747,12 +749,25 @@ class AIBot {
     this.randomMoveProb = 0.0,
   }) : evaluator = evaluator ?? TinyNNUEEvaluator.v2();
 
+  int _effectiveDepth(_SearchState state) {
+    if (state.phase == 0) {
+      final empties = state.xToPlace + state.oToPlace;
+      // On the last 2 placement turns (<= 4 pieces left), search through the
+      // Phase 2 transition so the AI never hands over a 1-move blockade win.
+      if (empties <= 4 && searchDepth >= 2) {
+        return max(searchDepth, 4);
+      }
+      return min(searchDepth, 2);
+    }
+    return searchDepth;
+  }
+
   /// Compute the best placement or movement action off the UI thread on native
   /// platforms, and synchronously on Web where Isolate.run is unsupported.
   Future<List<int>?> findBestActionAsync(JarGame game) async {
     final state = _SearchState.fromGame(game);
     final eval = evaluator;
-    final depth = state.phase == 0 ? min(searchDepth, 2) : searchDepth;
+    final depth = _effectiveDepth(state);
     final rProb = randomMoveProb;
     if (identical(0, 0.0)) {
       return _searchBestAction(
@@ -777,7 +792,7 @@ class AIBot {
   /// Synchronous search helper (used by CLI tests and fallback paths).
   List<int>? findBestActionSync(JarGame game) {
     final state = _SearchState.fromGame(game);
-    final depth = state.phase == 0 ? min(searchDepth, 2) : searchDepth;
+    final depth = _effectiveDepth(state);
     return _searchBestAction(state, evaluator, depth);
   }
 
