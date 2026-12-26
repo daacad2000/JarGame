@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary
 
-We audited the original JarGame Flutter AI, built an exact Python mirror of the real game rules (verified **100% identical** across **50 full games / 11,508 moves**), trained upgraded evaluators both locally and on **Google Colab Pro+ (Tesla T4 GPU)**, benchmarked every candidate head-to-head inside the real Dart game engine, and integrated the winning model (**Colab 20-gen Linear**, which beat our local model **70.0%** at search depth 3) into `lib/ai_bot.dart` running off the UI thread via `Isolate.run`.
+We audited the original JarGame Flutter AI, built an exact Python mirror of the real game rules (verified **100% identical** across **50 full games / 11,508 moves**), trained evaluators locally and on **Google Colab Pro+ (Tesla T4 High-RAM)**, benchmarked every candidate head-to-head inside the real Dart engine, and promoted **`TinyNNUE v2`** (trained on **4,000 depth-2 games + human `game_001.json`**, beating NNUE v1 **81.3%** and Colab Linear **66.7%** at depth 2) into `lib/ai_bot.dart` as a pure-Dart `const` model (`lib/nnue_v2_weights.dart`, 33.6 KB, zero native plugins).
 
 - **APK Build**: Not started yet (awaiting explicit confirmation to batch changes cleanly).
 - **Cloud Separation**: Google Colab runs independently via Google AI Ultra; the `somalipolls-34548` GCP project was never touched.
@@ -47,8 +47,8 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | Component | Specification |
 |---|---|
 | **Feature Vector** (`14` inputs, normalized) | `material_diff`, `mobility_diff`, `my_capture_threats`, `opp_capture_threats`, `my_liberties_diff`, `my_zero_lib_pieces`, `opp_zero_lib_pieces`, `my_adj_friendly`, `opp_adj_friendly`, `center_diff`, `edge_diff`, `corner_diff`, `is_movement_phase`, `turn_advantage` |
-| **Production Model (`LinearJarEvaluator`)** | 14-weight dot product loaded from `training/models/baseline_weights.json` (`841 bytes`), zero native ML plugins |
-| **Neural Net Candidate (`TinyNNUEEvaluator`)** | PyTorch MLP `14 → 64 → 32 → 1` (`ReLU`, `ReLU`, `Tanh`), pure-Dart forward pass, exported to `training/models/nnue_weights.json` (`91,936 bytes`) |
+| **Production Model (`TinyNNUEEvaluator.v2`)** | PyTorch MLP `14 → 64 → 32 → 1` (`ReLU`, `ReLU`, `Tanh`, **3,073 params**), compiled to pure-Dart `lib/nnue_v2_weights.dart` (`33,599 bytes`), zero native ML plugins |
+| **Previous Baseline (`LinearJarEvaluator`)** | 14-weight dot product retained as fallback (`training/models/baseline_weights.json`, `841 bytes`) |
 | **Search Algorithm** | Alpha-Beta search with move ordering (captures first, edges/corners during placement) and chain-capture continuation (does not decrement depth mid-chain) |
 | **Default Search Depth** | Movement: `depth = 3`; Placement: `depth = 2` (top 10 ordered candidates) |
 | **Concurrency** | Executed off the UI thread via Dart `Isolate.run` (`40,000`-node budget) on native platforms; synchronous with `8,000`-node budget on Flutter Web (`identical(0, 0.0)`) |
@@ -123,11 +123,15 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 |---|---|---|---|---|---|
 | **Local Baseline (10-gen)** | Local CPU | `pop=10`, `eval_pairs=3`, `depth=1`, `max_plies=220` | `148.64 games/s` (`4,186.8 plies/s`), `37.25s`, 4 promotions | `1.000` (`W=12 D=0 L=0`) | `0.500` (`W=4 D=4 L=4`) |
 | **Colab Stage A (20-gen)** | Colab Pro+ | `pop=16`, `eval_pairs=4`, `depth=1`, `max_plies=220` | `136.52s` | `1.000` (`W=12 D=0 L=0`) | **`0.708`** (`W=7 D=3 L=2`) |
-| **Colab Stage B (`TinyNNUE`)** | Colab Tesla T4 | 400 depth-1 self-play games, 25 epochs, AdamW `lr=3e-3` | ~14.5s data gen + GPU training | Benchmarked below | Benchmarked below |
+| **Colab Stage B (`TinyNNUE` v1)** | Colab Tesla T4 | 400 depth-1 self-play games, 25 epochs, AdamW `lr=3e-3` | ~14.5s data gen + GPU training | Benchmarked below | Benchmarked below |
+| **Colab `NNUE v2`** | Colab T4 High-RAM (`8` CPU workers + CUDA) | `4,000` depth-2 games (`221,604` pos) + `game_001.json` (4× oversampled), `0.55*outcome + 0.45*search`, `Dropout(0.1)`, Cosine LR, `85/15` game split, best epoch `32/40` (`val_mse = 0.15063`) | `270.9s` (`14.8 games/s`) | Colab gate vs Linear: **`0.594`** (`W=18 D=2 L=12`) | **0.813** vs v1 (Dart d=2) |
 
 ### 4.3 Head-to-Head Dart Engine Benchmarks (Paired X/O Games)
 | Matchup | Search Depth | Total Games | Time | Score | Wins | Draws | Losses | Outcome |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
+| **NNUE v2** vs NNUE v1 | 2 | 40 | `4.49s` | **`0.813`** | 32 | 1 | 7 | **Huge jump over v1** |
+| **NNUE v2** vs Colab Linear | 2 | 60 | `2.77s` | **`0.667`** | 38 | 4 | 18 | **NNUE v2 promoted to production** |
+| **NNUE v2** vs Colab Linear | 3 | 40 | `6.40s` | `0.500` | 17 | 6 | 17 | Tied at depth 3 (fast in Dart: `0.16s/game`) |
 | **Colab Linear** vs Local Linear | 2 | 60 | `1.43s` | **`0.558`** | 32 | 3 | 25 | Colab Linear ahead |
 | **Colab Linear** vs Local Linear | 3 | 40 | `6.23s` | **`0.700`** | 27 | 2 | 11 | **Colab Linear selected** |
 | Colab NNUE vs **Colab Linear** | 2 | 24 | `1.64s` | `0.333` | 7 | 2 | 15 | NNUE underfit (needs more data) |
@@ -161,6 +165,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-22 | Added Web playtesting, difficulty toggle & JSON export | Enabled a lightweight web version of Jar Game so we can test in the browser instead of building APKs, added Easy/Medium/Hard buttons, a live move list, a Copy JSON button, and crash/hang safety guards. | Release web build succeeded (`52.6s`) and runs smoothly on `127.0.0.1:8080`. |
 | 2026-12-22 | First live Human vs Hard AI match | Played the first full match in the browser against the Hard AI and saved the exact move log for future training. | **AI won 10–2 captures** by blockade in 43 moves (2-hit & 3-hit chains + double-capture finish). |
 | 2026-12-26 | Built NNUE v2 training pipeline | Upgraded the neural net trainer so it learns from thousands of smarter depth-2 games plus our real human match, uses both move-by-move scores and final winners, checks itself on held-out games, and auto-tests against the current Linear AI before saving. | Local dry-run passed (`4.5 games/s` at depth 2, 2 workers; `game_001.json` ingested cleanly). Ready to run on Colab. |
+| 2026-12-26 | Trained, benchmarked & promoted NNUE v2 | Ran 4,000 games on Colab T4 High-RAM, downloaded the new neural network, tested it head-to-head inside the real game, and switched the app over to use it by default. | Beat NNUE v1 **81.3%** and Colab Linear **66.7%** (depth 2), tied at depth 3; `dart analyze` clean, `6–0` vs Random. |
 
 ---
 
@@ -176,6 +181,6 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 - [ ] **More Human Playtest Games**: Collect additional matches across Easy / Medium / Hard (`training/human_games/`) to spot weaknesses and feed into Colab.
 - [ ] **Build & Playtest APK**: Confirm and run `flutter build apk` once ready for Android testing.
 - [x] **Build NNUE v2 Pipeline**: Created `training/train_nnue_v2.py` and `training/JarGame_NNUE_v2_Colab.ipynb` (parallel depth-2 self-play, blended targets, human game ingestion, game-level train/val split, early stopping, paired X/O gate). Local dry-run passed (`4.5 games/s`, 2 workers, depth 2).
-- [ ] **Run NNUE v2 on Colab**: Upload `JarGame_NNUE_v2_Colab.ipynb` + files to Colab Pro+, train `nnue_v2_weights.json`, benchmark vs `baseline_weights.json` in `training/bench_models.dart`, and swap in only if it wins.
+- [x] **Run NNUE v2 on Colab & Integrate**: Trained 4,000 depth-2 games + `game_001.json` (`best_val_mse = 0.15063`), benchmarked in Dart (`0.813` vs v1, `0.667` vs Linear d=2, `0.500` vs Linear d=3), and promoted `TinyNNUEEvaluator.v2()` (`lib/nnue_v2_weights.dart`) into `lib/ai_bot.dart`.
 - [ ] **Optional Tier 2**: AlphaZero-style policy+value ResNet with MCTS on Colab if pushing beyond alpha-beta.
 - [ ] **PDF Export**: Convert this document (`docs/AI_TRAINING_LOG.md`) into a formatted PDF milestone report once the next phase is complete.

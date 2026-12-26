@@ -2,6 +2,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'game_logic.dart';
+import 'nnue_v2_weights.dart';
 
 /// Represents the "DNA" of a legacy AI bot (kept for backwards compatibility
 /// with existing UI / trainer code).
@@ -125,6 +126,16 @@ class TinyNNUEEvaluator implements JarEvaluator {
     required this.w4,
     required this.b4,
   });
+
+  /// Production NNUE v2 model trained on 4,000 depth-2 games + game_001.json.
+  factory TinyNNUEEvaluator.v2() => const TinyNNUEEvaluator(
+        w0: NNUEv2Weights.w0,
+        b0: NNUEv2Weights.b0,
+        w2: NNUEv2Weights.w2,
+        b2: NNUEv2Weights.b2,
+        w4: NNUEv2Weights.w4,
+        b4: NNUEv2Weights.b4,
+      );
 
   factory TinyNNUEEvaluator.fromJson(Map<String, dynamic> json) {
     final sd = json['state_dict'] as Map<String, dynamic>;
@@ -722,7 +733,7 @@ class AIBot {
     this.myPieceType, {
     JarEvaluator? evaluator,
     this.searchDepth = 3,
-  }) : evaluator = evaluator ?? const LinearJarEvaluator(LinearJarEvaluator.defaultWeights);
+  }) : evaluator = evaluator ?? TinyNNUEEvaluator.v2();
 
   /// Compute the best placement or movement action off the UI thread on native
   /// platforms, and synchronously on Web where Isolate.run is unsupported.

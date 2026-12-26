@@ -5,28 +5,25 @@ import 'dart:math';
 import '../lib/ai_bot.dart';
 import '../lib/game_logic.dart';
 
-/// Head-to-head paired X/O benchmark comparing Colab-trained weights directly
-/// inside the Dart engine (lib/ai_bot.dart + lib/game_logic.dart).
+/// Head-to-head paired X/O benchmark comparing NNUE v2, NNUE v1, and Colab Linear
+/// directly inside the Dart engine (lib/ai_bot.dart + lib/game_logic.dart).
 ///
 /// Run with: dart run training/bench_models.dart
 void main() {
-  final oldJson = jsonDecode(
-      File('training/models/baseline_weightsORGINAL.json').readAsStringSync());
   final colabLinJson = jsonDecode(
       File('training/models/baseline_weights.json').readAsStringSync());
-  final colabNnueJson =
+  final nnueV1Json =
       jsonDecode(File('training/models/nnue_weights.json').readAsStringSync());
+  final nnueV2Json = jsonDecode(
+      File('training/models/nnue_v2_weights.json').readAsStringSync());
 
-  final oldLin = LinearJarEvaluator.fromJson(oldJson);
   final colabLin = LinearJarEvaluator.fromJson(colabLinJson);
-  final colabNnue = TinyNNUEEvaluator.fromJson(colabNnueJson);
+  final nnueV1 = TinyNNUEEvaluator.fromJson(nnueV1Json);
+  final nnueV2 = TinyNNUEEvaluator.fromJson(nnueV2Json);
 
-  _runMatchup('Colab Linear vs Local Linear', colabLin, oldLin,
-      pairs: 30, depth: 2);
-  _runMatchup('Colab Linear vs Local Linear', colabLin, oldLin,
-      pairs: 20, depth: 3);
-  _runMatchup('Colab NNUE vs Colab Linear', colabNnue, colabLin,
-      pairs: 12, depth: 2);
+  _runMatchup('NNUE v2 vs NNUE v1', nnueV2, nnueV1, pairs: 20, depth: 2);
+  _runMatchup('NNUE v2 vs Colab Linear', nnueV2, colabLin, pairs: 30, depth: 2);
+  _runMatchup('NNUE v2 vs Colab Linear', nnueV2, colabLin, pairs: 20, depth: 3);
 }
 
 void _runMatchup(
@@ -92,7 +89,6 @@ int _playGame(
 
   for (int ply = 0; ply < maxPlies && !game.isGameOver; ply++) {
     if (ply < 4) {
-      // Paired random opening plies
       final legal = game.getLegalMoves();
       game.makeMove(legal[rng.nextInt(legal.length)]);
       continue;
