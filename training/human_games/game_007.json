@@ -1,0 +1,939 @@
+{
+  "timestamp": "2026-12-26T03:16:18.932",
+  "vs_computer": true,
+  "difficulty": "lv4_hard",
+  "ai_search_depth": 2,
+  "random_move_prob": 0.0,
+  "horizon_fix": true,
+  "model": "nnue_v2",
+  "is_game_over": true,
+  "is_draw": false,
+  "winner": "o",
+  "x_captured": 4,
+  "o_captured": 12,
+  "total_moves": 61,
+  "moves": [
+    {
+      "ply": 1,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        1,
+        0
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (1,0)"
+    },
+    {
+      "ply": 2,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        0,
+        1
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (0,1)"
+    },
+    {
+      "ply": 3,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        0,
+        0
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (0,0)"
+    },
+    {
+      "ply": 4,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        0,
+        3
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (0,3)"
+    },
+    {
+      "ply": 5,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        4,
+        3
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (4,3)"
+    },
+    {
+      "ply": 6,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        3,
+        4
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (3,4)"
+    },
+    {
+      "ply": 7,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        4,
+        4
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (4,4)"
+    },
+    {
+      "ply": 8,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        3,
+        0
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (3,0)"
+    },
+    {
+      "ply": 9,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        4,
+        1
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (4,1)"
+    },
+    {
+      "ply": 10,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        3,
+        1
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (3,1)"
+    },
+    {
+      "ply": 11,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        4,
+        2
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (4,2)"
+    },
+    {
+      "ply": 12,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        0,
+        4
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (0,4)"
+    },
+    {
+      "ply": 13,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        2,
+        1
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (2,1)"
+    },
+    {
+      "ply": 14,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        2,
+        4
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (2,4)"
+    },
+    {
+      "ply": 15,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        2,
+        0
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (2,0)"
+    },
+    {
+      "ply": 16,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        1,
+        1
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (1,1)"
+    },
+    {
+      "ply": 17,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        2,
+        3
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (2,3)"
+    },
+    {
+      "ply": 18,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        1,
+        3
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (1,3)"
+    },
+    {
+      "ply": 19,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        1,
+        2
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (1,2)"
+    },
+    {
+      "ply": 20,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        2,
+        2
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (2,2)"
+    },
+    {
+      "ply": 21,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        3,
+        2
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (3,2)"
+    },
+    {
+      "ply": 22,
+      "phase": "placement",
+      "player": "x",
+      "action": [
+        0,
+        2
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "X place (0,2)"
+    },
+    {
+      "ply": 23,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        1,
+        4
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (1,4)"
+    },
+    {
+      "ply": 24,
+      "phase": "placement",
+      "player": "o",
+      "action": [
+        4,
+        0
+      ],
+      "captured": 0,
+      "chain": false,
+      "label": "O place (4,0)"
+    },
+    {
+      "ply": 25,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        2,
+        3,
+        3,
+        3
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (2,3)\u2192(3,3)"
+    },
+    {
+      "ply": 26,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        2,
+        2,
+        2,
+        3
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          1,
+          3
+        ]
+      ],
+      "chain": true,
+      "label": "O (2,2)\u2192(2,3) [cap 1] (chain)"
+    },
+    {
+      "ply": 27,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        2,
+        3,
+        2,
+        2
+      ],
+      "captured": 2,
+      "captured_positions": [
+        [
+          3,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "chain": true,
+      "label": "O (2,3)\u2192(2,2) [cap 2] (chain)"
+    },
+    {
+      "ply": 28,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        2,
+        2,
+        3,
+        2
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          3,
+          1
+        ]
+      ],
+      "chain": false,
+      "label": "O (2,2)\u2192(3,2) [cap 1]"
+    },
+    {
+      "ply": 29,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        4,
+        1,
+        3,
+        1
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          3,
+          2
+        ]
+      ],
+      "chain": true,
+      "label": "X (4,1)\u2192(3,1) [cap 1] (chain)"
+    },
+    {
+      "ply": 30,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        3,
+        1,
+        4,
+        1
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          4,
+          2
+        ]
+      ],
+      "chain": false,
+      "label": "X (3,1)\u2192(4,1) [cap 1]"
+    },
+    {
+      "ply": 31,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        2,
+        0,
+        2,
+        1
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "O (2,0)\u2192(2,1)"
+    },
+    {
+      "ply": 32,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        3,
+        3,
+        3,
+        2
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (3,3)\u2192(3,2)"
+    },
+    {
+      "ply": 33,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        3,
+        0,
+        2,
+        0
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          1,
+          0
+        ]
+      ],
+      "chain": false,
+      "label": "O (3,0)\u2192(2,0) [cap 1]"
+    },
+    {
+      "ply": 34,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        3,
+        2,
+        2,
+        2
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          1,
+          2
+        ]
+      ],
+      "chain": false,
+      "label": "X (3,2)\u2192(2,2) [cap 1]"
+    },
+    {
+      "ply": 35,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "O (1,1)\u2192(1,0)"
+    },
+    {
+      "ply": 36,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        2,
+        2,
+        1,
+        2
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (2,2)\u2192(1,2)"
+    },
+    {
+      "ply": 37,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        0,
+        3,
+        1,
+        3
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "O (0,3)\u2192(1,3)"
+    },
+    {
+      "ply": 38,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        0,
+        2,
+        0,
+        3
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (0,2)\u2192(0,3)"
+    },
+    {
+      "ply": 39,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          1,
+          2
+        ]
+      ],
+      "chain": false,
+      "label": "O (1,0)\u2192(1,1) [cap 1]"
+    },
+    {
+      "ply": 40,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        2,
+        4,
+        2,
+        3
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          1,
+          3
+        ]
+      ],
+      "chain": false,
+      "label": "X (2,4)\u2192(2,3) [cap 1]"
+    },
+    {
+      "ply": 41,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        1,
+        4,
+        2,
+        4
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          3,
+          4
+        ]
+      ],
+      "chain": false,
+      "label": "O (1,4)\u2192(2,4) [cap 1]"
+    },
+    {
+      "ply": 42,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        0,
+        1,
+        0,
+        2
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (0,1)\u2192(0,2)"
+    },
+    {
+      "ply": 43,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        2,
+        1,
+        2,
+        2
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          2,
+          3
+        ]
+      ],
+      "chain": false,
+      "label": "O (2,1)\u2192(2,2) [cap 1]"
+    },
+    {
+      "ply": 44,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        4,
+        3,
+        4,
+        2
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (4,3)\u2192(4,2)"
+    },
+    {
+      "ply": 45,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "label": "O (1,1)\u2192(1,2)",
+      "chain": false
+    },
+    {
+      "ply": 46,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        4,
+        2,
+        3,
+        2
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (4,2)\u2192(3,2)"
+    },
+    {
+      "ply": 47,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        2,
+        0,
+        1,
+        0
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "O (2,0)\u2192(1,0)"
+    },
+    {
+      "ply": 48,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        0,
+        3,
+        1,
+        3
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (0,3)\u2192(1,3)"
+    },
+    {
+      "ply": 49,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        2,
+        4,
+        1,
+        4
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          1,
+          3
+        ]
+      ],
+      "chain": false,
+      "label": "O (2,4)\u2192(1,4) [cap 1]"
+    },
+    {
+      "ply": 50,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        3,
+        2,
+        3,
+        1
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "label": "X (3,2)\u2192(3,1)",
+      "chain": false
+    },
+    {
+      "ply": 51,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "O (0,0)\u2192(0,1)"
+    },
+    {
+      "ply": 52,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        3,
+        1,
+        2,
+        1
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "label": "X (3,1)\u2192(2,1)",
+      "chain": false
+    },
+    {
+      "ply": 53,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        1,
+        0,
+        2,
+        0
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          2,
+          1
+        ]
+      ],
+      "chain": false,
+      "label": "O (1,0)\u2192(2,0) [cap 1]"
+    },
+    {
+      "ply": 54,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        0,
+        2,
+        0,
+        3
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (0,2)\u2192(0,3)"
+    },
+    {
+      "ply": 55,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        1,
+        4,
+        1,
+        3
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "O (1,4)\u2192(1,3)"
+    },
+    {
+      "ply": 56,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        4,
+        1,
+        3,
+        1
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "label": "X (4,1)\u2192(3,1)",
+      "chain": false
+    },
+    {
+      "ply": 57,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        2,
+        2,
+        3,
+        2
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "O (2,2)\u2192(3,2)"
+    },
+    {
+      "ply": 58,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        3,
+        1,
+        2,
+        1
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (3,1)\u2192(2,1)"
+    },
+    {
+      "ply": 59,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        1,
+        2,
+        2,
+        2
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          2,
+          1
+        ]
+      ],
+      "chain": false,
+      "label": "O (1,2)\u2192(2,2) [cap 1]"
+    },
+    {
+      "ply": 60,
+      "phase": "movement",
+      "player": "x",
+      "action": [
+        0,
+        3,
+        0,
+        2
+      ],
+      "captured": 0,
+      "captured_positions": [],
+      "chain": false,
+      "label": "X (0,3)\u2192(0,2)"
+    },
+    {
+      "ply": 61,
+      "phase": "movement",
+      "player": "o",
+      "action": [
+        0,
+        4,
+        0,
+        3
+      ],
+      "captured": 1,
+      "captured_positions": [
+        [
+          0,
+          2
+        ]
+      ],
+      "chain": false,
+      "label": "O (0,4)\u2192(0,3) [cap 1]"
+    }
+  ]
+}

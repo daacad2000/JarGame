@@ -147,6 +147,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | `game_004.json` | Easy (`depth = 1`, `28%` variety, **NNUE v2**, AI = `O`, Human = `X`) | 48 | **Human (`X`)** | 10 / 3 | Blockade (2 `O` cornered) | **100% live parity OK**; first human victory! Calibrated Easy felt lively with zero shuffling; Human landed **4 separate 2-hit chains** |
 | `game_005.json` | **Lv 3 Medium** (`depth = 2`, `10%` variety, **NNUE v2**, AI = `O`, Human = `X`) | 26 | **Human (`X`)** | 4 / 0 | Blockade (1-turn KO!) | **100% live parity OK**; AI blundered its final placement (`(1,2)`/`(4,2)`) leaving `(2,2)` open, allowing a **2-hop / 4-piece double-double chain blockade** |
 | `game_006.json` | **Lv 4 Hard** (`depth = 2`, `0%` variety, **NNUE v2**, AI = `O`, Human = `X`) | 25 | **Human (`X`)** | 1 / 0 | Blockade (1-move KO!) | **100% live parity OK**; exposed final-placement horizon blindness (`depth=2` stopped before Phase 2 ply 25!). **Fixed** via `_effectiveDepth` (`depth=4` when `<=4` pieces left) |
+| `game_007.json` | **Lv 4 Hard** (`depth = 2`, `horizon_fix=true`, **NNUE v2**, AI = `O`, Human = `X`) | 61 | **AI (`O`)** | 4 / 12 | Total depletion (0 `X` left) | **100% live parity OK**; night-and-day turnaround after fix! AI opened Phase 2 with a **3-hop / 4-piece chain** (plies 26–28) and won 12–4 |
 
 *Note on speed*: The linear evaluator ran **~4–5× faster** than the NNUE in Dart (`0.17s` vs `0.67s–0.86s` per 12 games at depth 2), allowing deeper lookahead on mobile devices.
 
@@ -180,6 +181,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-26 | Upgraded to 5-level difficulty ladder | Replaced the 3-button toggle with a compact `1 | 2 | 3 | 4 | 5` selector (**Beginner, Easy, Medium, Hard, Master**) backed by real search depth + variety settings. | `dart analyze`: **No issues found**; rebuilt release Web app. |
 | 2026-12-26 | Fifth live match — 26-move Human KO (`game_005.json`) | Beat **Lv 3 Medium** in a single Phase 2 turn by exploiting a final-placement blunder at `(1,2)`/`(4,2)` with two back-to-back double captures. | **Human won 4–0** by blockade in 26 moves; 100% parity OK. Key training lesson for NNUE v3! |
 | 2026-12-26 | Sixth live match (`game_006.json`) + Horizon Fix | Beat **Lv 4 Hard** in 25 moves by exposing a real blind spot: the AI stopped thinking 1 move before Phase 2 started on its final placement turn. Fixed it to look 4 moves ahead when `≤ 4` pieces remain (and skip randomness there). | **Verified fixed on both games**: now blocks `(2,2)` in `game_005` and leaves safe `(0,2)` empty in `game_006`. |
+| 2026-12-26 | Seventh live match — post-fix rematch (`game_007.json`) | Rematched **Lv 4 Hard** immediately after the horizon fix. | **AI won `12–4`** (cleared all `X` pieces) in 61 moves, including a 4-piece chain capture; 100% parity OK. |
 
 ---
 
