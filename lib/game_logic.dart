@@ -69,6 +69,14 @@ class JarGame {
   // Structured move log for playtesting & Colab training data export
   List<Map<String, dynamic>> moveLog = [];
 
+  // Last-turn visual tracking (supports single moves, 2-piece placement, and chains)
+  List<Map<String, dynamic>> lastTurnMoves = [];
+  List<Position> lastTurnCapturedPositions = [];
+  String lastTurnSummary = '';
+  bool lastTurnWasChain = false;
+  PieceType? _lastTurnPlayer;
+  bool _turnInProgress = false;
+
   // --- Setup ---
   JarGame() {
     _initGame();
@@ -90,6 +98,12 @@ class JarGame {
     winner = null;
     boardHistory = {};
     moveLog = [];
+    lastTurnMoves = [];
+    lastTurnCapturedPositions = [];
+    lastTurnSummary = '';
+    lastTurnWasChain = false;
+    _lastTurnPlayer = null;
+    _turnInProgress = false;
     gameMessage = "PHASE 1: PLACEMENT. Player 'x' places piece 1/2.";
   }
 
@@ -168,13 +182,18 @@ class JarGame {
     return moveSuccess;
   }
 
-  /// Execute the AI's turn (runs alpha-beta search off the UI thread).
-  Future<void> makeComputerMove() async {
+  /// Execute the AI's turn step-by-step so the human player can follow every
+  /// placement and chain capture visually.
+  Future<void> makeComputerMove({
+    void Function()? onStep,
+    Duration stepDelay = const Duration(milliseconds: 520),
+  }) async {
     if (isGameOver ||
         aiPlayer == null ||
-        currentPlayer != aiPlayer!.myPieceType) return;
+        currentPlayer != aiPlayer!.myPieceType) {
+      return;
+    }
 
-    // Artificial delay for realism
     await Future.delayed(const Duration(milliseconds: 300));
 
     int safetySteps = 0;
@@ -201,8 +220,16 @@ class JarGame {
       if (!moved) {
         break;
       }
-      // Yield so Flutter Web/UI paints each step smoothly
-      await Future.delayed(const Duration(milliseconds: 50));
+
+      // Notify UI after each step so player sees placements and chain hops live
+      onStep?.call();
+
+      // Pause between multi-step actions (2nd placement or next chain hop)
+      if (!isGameOver &&
+          aiPlayer != null &&
+          currentPlayer == aiPlayer!.myPieceType) {
+        await Future.delayed(stepDelay);
+      }
     }
   }
 
@@ -223,9 +250,9 @@ class JarGame {
       oPiecesToPlace--;
     }
 
-    // Record placement in move log
+    // Record placement in move log & last-turn tracker
     final bool phaseEnded = xPiecesToPlace == 0 && oPiecesToPlace == 0;
-    moveLog.add({
+    final entry = {
       'ply': moveLog.length + 1,
       'phase': 'placement',
       'player': pieceTypeToString(mover),
@@ -234,7 +261,21 @@ class JarGame {
       'chain': false,
       'label':
           '${pieceTypeToString(mover).toUpperCase()} place (${pos.row},${pos.col})',
-    });
+    };
+    moveLog.add(entry);
+
+    if (!_turnInProgress || _lastTurnPlayer != mover) {
+      lastTurnMoves = [];
+      lastTurnCapturedPositions = [];
+      lastTurnWasChain = false;
+      _lastTurnPlayer = mover;
+    }
+    lastTurnMoves.add(entry);
+    final coords = lastTurnMoves
+        .map((m) => '(${m['action'][0]},${m['action'][1]})')
+        .join(', ');
+    lastTurnSummary = '${pieceTypeToString(mover).toUpperCase()} placed $coords';
+    _turnInProgress = !phaseEnded && movesMadeInCurrentTurn == 0;
 
     // 4. Check if the placement phase just ended
     if (phaseEnded) {
@@ -320,26 +361,57 @@ class JarGame {
         board[pos.row][pos.col] = mover;
         board[fromPos.row][fromPos.col] = PieceType.empty;
 
-        // Check for Captures
-        int captured = _checkAndApplyCaptures(pos);
+        // Check for Captures (and record exact removed squares for UI overlay)
+        final List<Position> capturedNow = [];
+        int captured =
+            _checkAndApplyCaptures(pos, capturedOut: capturedNow);
 
         // Update selection to new position (in case we continue)
         selectedPosition = pos;
 
-        // Record movement in move log
+        // Record movement in move log & last-turn tracker
         final bool willChain = captured > 0 && _canCaptureFrom(pos);
         final capText = captured > 0 ? ' [cap $captured]' : '';
         final chainText = willChain ? ' (chain)' : '';
-        moveLog.add({
+        final entry = {
           'ply': moveLog.length + 1,
           'phase': 'movement',
           'player': pieceTypeToString(mover),
           'action': [fromPos.row, fromPos.col, pos.row, pos.col],
           'captured': captured,
+          'captured_positions':
+              capturedNow.map((p) => [p.row, p.col]).toList(),
           'chain': willChain,
           'label':
               '${pieceTypeToString(mover).toUpperCase()} (${fromPos.row},${fromPos.col})→(${pos.row},${pos.col})$capText$chainText',
-        });
+        };
+        moveLog.add(entry);
+
+        if (!_turnInProgress || _lastTurnPlayer != mover) {
+          lastTurnMoves = [];
+          lastTurnCapturedPositions = [];
+          lastTurnWasChain = false;
+          _lastTurnPlayer = mover;
+        }
+        lastTurnMoves.add(entry);
+        lastTurnCapturedPositions.addAll(capturedNow);
+        final totalCaps = lastTurnCapturedPositions.length;
+        final pLabel = pieceTypeToString(mover).toUpperCase();
+        if (lastTurnMoves.length > 1 || willChain) {
+          lastTurnWasChain = true;
+          final path = <String>[
+            '(${lastTurnMoves.first['action'][0]},${lastTurnMoves.first['action'][1]})',
+            ...lastTurnMoves
+                .map((m) => '(${m['action'][2]},${m['action'][3]})'),
+          ].join('→');
+          lastTurnSummary =
+              '$pLabel CHAIN ×${lastTurnMoves.length}! $path • Captured $totalCaps';
+        } else {
+          final capSummary = totalCaps > 0 ? ' • Captured $totalCaps' : '';
+          lastTurnSummary =
+              '$pLabel moved (${fromPos.row},${fromPos.col})→(${pos.row},${pos.col})$capSummary';
+        }
+        _turnInProgress = willChain;
 
         // Multi-Capture Logic
         if (willChain) {
@@ -502,7 +574,11 @@ class JarGame {
     return false;
   }
 
-  int _checkAndApplyCaptures(Position pos, {bool simulate = false}) {
+  int _checkAndApplyCaptures(
+    Position pos, {
+    bool simulate = false,
+    List<Position>? capturedOut,
+  }) {
     int capturedCount = 0;
     PieceType opponent =
         (currentPlayer == PieceType.x) ? PieceType.o : PieceType.x;
@@ -526,6 +602,7 @@ class JarGame {
           // Capture!
           if (!simulate) {
             board[neighbor.row][neighbor.col] = PieceType.empty;
+            capturedOut?.add(neighbor);
           }
           capturedCount++;
         }

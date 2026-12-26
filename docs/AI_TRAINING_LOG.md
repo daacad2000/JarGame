@@ -52,7 +52,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | **Search Algorithm** | Alpha-Beta search with move ordering (captures first, edges/corners during placement) and chain-capture continuation (does not decrement depth mid-chain) |
 | **Default Search Depth** | Movement: `depth = 3`; Placement: `depth = 2` (top 10 ordered candidates) |
 | **Concurrency** | Executed off the UI thread via Dart `Isolate.run` (`40,000`-node budget) on native platforms; synchronous with `8,000`-node budget on Flutter Web (`identical(0, 0.0)`) |
-| **UI & Playtesting Features** | Easy (`depth=1`) / Medium (`depth=2`) / Hard (`depth=3`) toggle, scrollable live Move History strip, Export Game JSON button (clipboard + selectable fallback dialog) |
+| **UI & Playtesting Features** | Easy (`depth=1`) / Medium (`depth=2`) / Hard (`depth=3`) toggle, scrollable live Move History strip (amber-coded chains), Export Game JSON button (clipboard + fallback dialog), **last-turn board path highlights** (numbered `1, 2, 3...` badges + red `×` capture markers), **step-by-step AI playback** (`520ms`/step), **Single vs `CHAIN ×N` summary pill**, and **Replay Last Turn** button |
 | **Safety Guards** | `makeComputerMove()` stops immediately on `!moved`, caps loop iterations at `12`, and yields `50ms` between multi-step AI moves so Web never freezes |
 | **Symmetry Helpers** | 8-fold dihedral symmetry (`D4`: 4 rotations × 2 flips) implemented in `jar_game_sim.py` for future dataset augmentation |
 
@@ -166,6 +166,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-22 | First live Human vs Hard AI match | Played the first full match in the browser against the Hard AI and saved the exact move log for future training. | **AI won 10–2 captures** by blockade in 43 moves (2-hit & 3-hit chains + double-capture finish). |
 | 2026-12-26 | Built NNUE v2 training pipeline | Upgraded the neural net trainer so it learns from thousands of smarter depth-2 games plus our real human match, uses both move-by-move scores and final winners, checks itself on held-out games, and auto-tests against the current Linear AI before saving. | Local dry-run passed (`4.5 games/s` at depth 2, 2 workers; `game_001.json` ingested cleanly). Ready to run on Colab. |
 | 2026-12-26 | Trained, benchmarked & promoted NNUE v2 | Ran 4,000 games on Colab T4 High-RAM, downloaded the new neural network, tested it head-to-head inside the real game, and switched the app over to use it by default. | Beat NNUE v1 **81.3%** and Colab Linear **66.7%** (depth 2), tied at depth 3; `dart analyze` clean, `6–0` vs Random. |
+| 2026-12-26 | Added move visibility & chain replay UI | Highlighted the last turn on the board with numbered path badges and red `×` capture markers, slowed AI multi-step moves to `520ms` per hop, added a single-vs-chain summary pill, amber chain chips in Move History, and a **Replay** button. | `dart analyze`: **No issues found**; `test_dart_ai.dart`: `6–0` vs Random. |
 
 ---
 
@@ -178,7 +179,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 - [x] **Push to GitHub**: Added `origin` (`https://github.com/daacad2000/JarGame.git`) and pushed `main`.
 - [x] **Add Difficulty Levels in UI**: Added Easy / Medium / Hard (`depth 1 / 2 / 3`) `SegmentedButton` in `lib/main.dart`, plus live Move History tracker and Export Game JSON button.
 - [x] **Browser Playtest (Game 1)**: Built Flutter Web release bundle, played Human vs Hard AI (`game_001.json`: AI won 10–2 by blockade), and verified 100% live parity.
-- [ ] **More Human Playtest Games**: Collect additional matches across Easy / Medium / Hard (`training/human_games/`) to spot weaknesses and feed into Colab.
+- [x] **Move Visibility & Chain Replay UI**: Implemented last-turn board highlights (`1, 2, 3...` badges + red `×` captures), `520ms` step-by-step AI playback, single-vs-`CHAIN ×N` summary pill, amber chain chips, and **Replay** button (`dart analyze`: 0 issues).
 - [ ] **Build & Playtest APK**: Confirm and run `flutter build apk` once ready for Android testing.
 - [x] **Build NNUE v2 Pipeline**: Created `training/train_nnue_v2.py` and `training/JarGame_NNUE_v2_Colab.ipynb` (parallel depth-2 self-play, blended targets, human game ingestion, game-level train/val split, early stopping, paired X/O gate). Local dry-run passed (`4.5 games/s`, 2 workers, depth 2).
 - [x] **Run NNUE v2 on Colab & Integrate**: Trained 4,000 depth-2 games + `game_001.json` (`best_val_mse = 0.15063`), benchmarked in Dart (`0.813` vs v1, `0.667` vs Linear d=2, `0.500` vs Linear d=3), and promoted `TinyNNUEEvaluator.v2()` (`lib/nnue_v2_weights.dart`) into `lib/ai_bot.dart`.

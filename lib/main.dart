@@ -50,6 +50,8 @@ class _JarGamePageState extends State<JarGamePage> {
   String _trainingStatus = "Initializing...";
   bool isVsComputer = false;
   AIDifficulty _difficulty = AIDifficulty.hard;
+  bool _isReplaying = false;
+  int? _replayStepCount; // null = show full last turn
 
   // Legacy DNA kept for ai_trainer.dart compatibility
   final BotDNA trainedDNA = BotDNA(
@@ -84,7 +86,11 @@ class _JarGamePageState extends State<JarGamePage> {
   }
 
   void _handleTap(int row, int col) async {
-    if (game.isGameOver) return;
+    if (game.isGameOver || _isReplaying) return;
+
+    setState(() {
+      _replayStepCount = null;
+    });
 
     bool moveMade = false;
     setState(() {
@@ -94,11 +100,91 @@ class _JarGamePageState extends State<JarGamePage> {
 
     if (moveMade && isVsComputer && !game.isGameOver) {
       await Future.delayed(const Duration(milliseconds: 100));
-      await game.makeComputerMove();
+      await game.makeComputerMove(
+        onStep: () {
+          if (!mounted) return;
+          setState(() {});
+          _scrollMovesToBottom();
+        },
+        stepDelay: const Duration(milliseconds: 520),
+      );
       if (!mounted) return;
       setState(() {});
       _scrollMovesToBottom();
     }
+  }
+
+  Future<void> _replayLastTurn() async {
+    if (_isReplaying || game.lastTurnMoves.isEmpty) return;
+    setState(() {
+      _isReplaying = true;
+      _replayStepCount = 0;
+    });
+    for (int i = 1; i <= game.lastTurnMoves.length; i++) {
+      await Future.delayed(const Duration(milliseconds: 520));
+      if (!mounted) return;
+      setState(() {
+        _replayStepCount = i;
+      });
+    }
+    await Future.delayed(const Duration(milliseconds: 700));
+    if (!mounted) return;
+    setState(() {
+      _isReplaying = false;
+      _replayStepCount = null;
+    });
+  }
+
+  _CellHighlight _cellHighlight(int row, int col) {
+    final allMoves = game.lastTurnMoves;
+    if (allMoves.isEmpty) return const _CellHighlight();
+
+    final limit = _replayStepCount == null
+        ? allMoves.length
+        : _replayStepCount!.clamp(0, allMoves.length);
+    if (limit == 0) return const _CellHighlight();
+
+    final visible = allMoves.sublist(0, limit);
+    final bool isChain = game.lastTurnWasChain;
+    bool isOrigin = false;
+    bool isFinal = false;
+    int? stepBadge;
+    bool isCaptured = false;
+
+    for (int i = 0; i < visible.length; i++) {
+      final m = visible[i];
+      final act = m['action'] as List;
+      if (m['phase'] == 'placement') {
+        if (act[0] == row && act[1] == col) {
+          stepBadge = i + 1;
+          if (i == visible.length - 1) isFinal = true;
+        }
+      } else {
+        if (i == 0 && act[0] == row && act[1] == col) {
+          isOrigin = true;
+        }
+        if (act[2] == row && act[3] == col) {
+          stepBadge = i + 1;
+          if (i == visible.length - 1) isFinal = true;
+        }
+        final capPos = m['captured_positions'] as List?;
+        if (capPos != null) {
+          for (final cp in capPos) {
+            if (cp[0] == row && cp[1] == col) {
+              isCaptured = true;
+            }
+          }
+        }
+      }
+    }
+
+    return _CellHighlight(
+      isOrigin: isOrigin,
+      isFinal: isFinal,
+      isChain: isChain,
+      stepBadge: stepBadge,
+      isCaptured: isCaptured,
+    );
   }
 
   void _toggleAI() {
@@ -337,6 +423,38 @@ class _JarGamePageState extends State<JarGamePage> {
                       onSelectionChanged: (sel) => _setDifficulty(sel.first),
                     ),
                   ),
+                if (game.lastTurnSummary.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: game.lastTurnWasChain
+                          ? Colors.amber.shade100
+                          : Colors.blueGrey.shade50,
+                      border: Border.all(
+                        color: game.lastTurnWasChain
+                            ? Colors.orange.shade700
+                            : Colors.blueGrey.shade300,
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      game.lastTurnSummary,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: game.lastTurnWasChain
+                            ? FontWeight.bold
+                            : FontWeight.w500,
+                        color: game.lastTurnWasChain
+                            ? Colors.deepOrange.shade900
+                            : Colors.blueGrey.shade900,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
@@ -364,20 +482,91 @@ class _JarGamePageState extends State<JarGamePage> {
                     final isSelected = game.selectedPosition != null &&
                         game.selectedPosition!.row == row &&
                         game.selectedPosition!.col == col;
+                    final hl = _cellHighlight(row, col);
+
+                    final Color accent =
+                        hl.isChain ? Colors.deepOrange : Colors.blue.shade700;
+                    Color bgColor = Colors.brown[100]!;
+                    if (hl.isCaptured) {
+                      bgColor = Colors.red.shade100;
+                    } else if (hl.isFinal) {
+                      bgColor = hl.isChain
+                          ? Colors.amber.shade200
+                          : Colors.blue.shade100;
+                    } else if (hl.isOrigin || hl.stepBadge != null) {
+                      bgColor = hl.isChain
+                          ? Colors.amber.shade50
+                          : Colors.blue.shade50;
+                    }
+
+                    Color borderColor = Colors.brown;
+                    double borderWidth = 1.0;
+                    if (isSelected) {
+                      borderColor = Colors.green;
+                      borderWidth = 3.0;
+                    } else if (hl.isFinal) {
+                      borderColor = accent;
+                      borderWidth = 3.0;
+                    } else if (hl.isCaptured) {
+                      borderColor = Colors.red.shade400;
+                      borderWidth = 2.0;
+                    } else if (hl.isOrigin || hl.stepBadge != null) {
+                      borderColor = accent.withValues(alpha: 0.65);
+                      borderWidth = 2.0;
+                    }
 
                     return GestureDetector(
                       onTap: () => _handleTap(row, col),
                       child: Container(
                         margin: const EdgeInsets.all(2.0),
                         decoration: BoxDecoration(
-                          color: Colors.brown[100],
+                          color: bgColor,
                           border: Border.all(
-                            color: isSelected ? Colors.green : Colors.brown,
-                            width: isSelected ? 3.0 : 1.0,
+                            color: borderColor,
+                            width: borderWidth,
                           ),
                         ),
-                        child: Center(
-                          child: _buildPieceWidget(piece),
+                        child: Stack(
+                          children: [
+                            Center(
+                              child: _buildPieceWidget(piece),
+                            ),
+                            if (hl.isCaptured && piece == PieceType.empty)
+                              Center(
+                                child: Text(
+                                  '×',
+                                  style: TextStyle(
+                                    color: Colors.red.shade600,
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.bold,
+                                    height: 1.0,
+                                  ),
+                                ),
+                              ),
+                            if (hl.stepBadge != null)
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: accent,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '${hl.stepBadge}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     );
@@ -417,16 +606,34 @@ class _JarGamePageState extends State<JarGamePage> {
                   fontSize: 12,
                 ),
               ),
-              if (moves.isNotEmpty)
-                TextButton.icon(
-                  onPressed: _exportGameJson,
-                  icon: const Icon(Icons.copy, size: 14),
-                  label: const Text('Copy JSON', style: TextStyle(fontSize: 11)),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                  ),
-                ),
+              Row(
+                children: [
+                  if (game.lastTurnMoves.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: _isReplaying ? null : _replayLastTurn,
+                      icon: const Icon(Icons.replay, size: 14),
+                      label: Text(
+                        _isReplaying ? 'Playing...' : 'Replay',
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                    ),
+                  if (moves.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: _exportGameJson,
+                      icon: const Icon(Icons.copy, size: 14),
+                      label: const Text('Copy JSON',
+                          style: TextStyle(fontSize: 11)),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 4),
@@ -444,6 +651,7 @@ class _JarGamePageState extends State<JarGamePage> {
                       final m = moves[index];
                       final isLast = index == moves.length - 1;
                       final isX = m['player'] == 'x';
+                      final isChain = m['chain'] == true;
                       return Container(
                         margin: const EdgeInsets.only(right: 6),
                         padding: const EdgeInsets.symmetric(
@@ -451,11 +659,20 @@ class _JarGamePageState extends State<JarGamePage> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: isLast
-                              ? Colors.brown.shade200
-                              : (isX ? Colors.white : Colors.grey.shade200),
+                          color: isChain
+                              ? Colors.amber.shade100
+                              : (isLast
+                                  ? Colors.brown.shade200
+                                  : (isX
+                                      ? Colors.white
+                                      : Colors.grey.shade200)),
                           border: Border.all(
-                            color: isLast ? Colors.brown : Colors.brown.shade300,
+                            color: isChain
+                                ? Colors.deepOrange
+                                : (isLast
+                                    ? Colors.brown
+                                    : Colors.brown.shade300),
+                            width: isChain ? 1.5 : 1.0,
                           ),
                           borderRadius: BorderRadius.circular(6),
                         ),
@@ -526,4 +743,20 @@ class _JarGamePageState extends State<JarGamePage> {
       ],
     );
   }
+}
+
+class _CellHighlight {
+  final bool isOrigin;
+  final bool isFinal;
+  final bool isChain;
+  final int? stepBadge;
+  final bool isCaptured;
+
+  const _CellHighlight({
+    this.isOrigin = false,
+    this.isFinal = false,
+    this.isChain = false,
+    this.stepBadge,
+    this.isCaptured = false,
+  });
 }
