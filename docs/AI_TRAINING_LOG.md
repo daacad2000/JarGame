@@ -145,6 +145,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | `game_002.json` | Hard (`depth = 3`, **NNUE v2**, AI = `O`, Human = `X`) | 50 | **AI (`O`)** | 2 / 11 | Blockade (1 `X` left at `(4,4)`) | **100% live parity OK**; AI hit a **3-hop / 4-piece chain** (plies 26–28) including a double capture, countered Human's 2-hit chain (31–32) with its own 2-hit chain (33–34) |
 | `game_003.json` | Easy (`depth = 1`, **NNUE v2**, AI = `O`, Human = `X`) | 85 | **AI (`O`)** | 4 / 12 | Total depletion (0 `X` left) | **100% live parity OK**; even at depth 1, NNUE v2 won 12–4 (notable back-and-forth shuffling at plies 43–63 suggesting Easy could benefit from randomness/softmax) |
 | `game_004.json` | Easy (`depth = 1`, `28%` variety, **NNUE v2**, AI = `O`, Human = `X`) | 48 | **Human (`X`)** | 10 / 3 | Blockade (2 `O` cornered) | **100% live parity OK**; first human victory! Calibrated Easy felt lively with zero shuffling; Human landed **4 separate 2-hit chains** |
+| `game_005.json` | **Lv 3 Medium** (`depth = 2`, `10%` variety, **NNUE v2**, AI = `O`, Human = `X`) | 26 | **Human (`X`)** | 4 / 0 | Blockade (1-turn KO!) | **100% live parity OK**; AI blundered its final placement (`(1,2)`/`(4,2)`) leaving `(2,2)` open, allowing a **2-hop / 4-piece double-double chain blockade** |
 
 *Note on speed*: The linear evaluator ran **~4–5× faster** than the NNUE in Dart (`0.17s` vs `0.67s–0.86s` per 12 games at depth 2), allowing deeper lookahead on mobile devices.
 
@@ -176,6 +177,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-26 | Classic Crafted Wood board redesign | Redesigned the board with a deep walnut frame, alternating warm maple/sand squares, larger responsive 3D pawns (Obsidian vs Ivory, 78% of square with radial gradients and shadows), green valid-move dots in Phase 2, and `N left • M cap` status pills. | `dart analyze`: **No issues found**. |
 | 2026-12-26 | Fourth live match — first human win! (`game_004.json`) | Tested the redesigned board and calibrated Easy mode (`depth=1`, `28%` variety). | **Human won 10–3** by trapping both `O` corners in 48 moves; 100% parity OK. |
 | 2026-12-26 | Upgraded to 5-level difficulty ladder | Replaced the 3-button toggle with a compact `1 | 2 | 3 | 4 | 5` selector (**Beginner, Easy, Medium, Hard, Master**) backed by real search depth + variety settings. | `dart analyze`: **No issues found**; rebuilt release Web app. |
+| 2026-12-26 | Fifth live match — 26-move Human KO (`game_005.json`) | Beat **Lv 3 Medium** in a single Phase 2 turn by exploiting a final-placement blunder at `(1,2)`/`(4,2)` with two back-to-back double captures. | **Human won 4–0** by blockade in 26 moves; 100% parity OK. Key training lesson for NNUE v3! |
 
 ---
 
