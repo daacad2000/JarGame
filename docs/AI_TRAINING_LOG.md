@@ -141,7 +141,8 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 ### 4.4 Live Human vs AI Playtest Matches (`training/human_games/`)
 | Game File | Mode / Depth | Total Plies | Winner | Captures (X / O) | End Condition | Parity Check & Highlights |
 |---|---|---:|---|---|---|---|
-| `game_001.json` | Hard (`depth = 3`, AI = `O`, Human = `X`) | 43 | **AI (`O`)** | 2 / 10 | Blockade (double capture) | **100% live parity OK**; AI grabbed all 4 corners, executed a **2-hit chain** (plies 32–33), a **3-hit chain** (plies 37–39), and a **double-capture blockade win** (ply 43) |
+| `game_001.json` | Hard (`depth = 3`, Colab Linear, AI = `O`, Human = `X`) | 43 | **AI (`O`)** | 2 / 10 | Blockade (double capture) | **100% live parity OK**; AI grabbed all 4 corners, executed a **2-hit chain** (plies 32–33), a **3-hit chain** (plies 37–39), and a **double-capture blockade win** (ply 43) |
+| `game_002.json` | Hard (`depth = 3`, **NNUE v2**, AI = `O`, Human = `X`) | 50 | **AI (`O`)** | 2 / 11 | Blockade (1 `X` left at `(4,4)`) | **100% live parity OK**; AI hit a **3-hop / 4-piece chain** (plies 26–28) including a double capture, countered Human's 2-hit chain (31–32) with its own 2-hit chain (33–34) |
 
 *Note on speed*: The linear evaluator ran **~4–5× faster** than the NNUE in Dart (`0.17s` vs `0.67s–0.86s` per 12 games at depth 2), allowing deeper lookahead on mobile devices.
 
@@ -167,6 +168,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-26 | Built NNUE v2 training pipeline | Upgraded the neural net trainer so it learns from thousands of smarter depth-2 games plus our real human match, uses both move-by-move scores and final winners, checks itself on held-out games, and auto-tests against the current Linear AI before saving. | Local dry-run passed (`4.5 games/s` at depth 2, 2 workers; `game_001.json` ingested cleanly). Ready to run on Colab. |
 | 2026-12-26 | Trained, benchmarked & promoted NNUE v2 | Ran 4,000 games on Colab T4 High-RAM, downloaded the new neural network, tested it head-to-head inside the real game, and switched the app over to use it by default. | Beat NNUE v1 **81.3%** and Colab Linear **66.7%** (depth 2), tied at depth 3; `dart analyze` clean, `6–0` vs Random. |
 | 2026-12-26 | Added move visibility & chain replay UI | Highlighted the last turn on the board with numbered path badges and red `×` capture markers, slowed AI multi-step moves to `520ms` per hop, added a single-vs-chain summary pill, amber chain chips in Move History, and a **Replay** button. | `dart analyze`: **No issues found**; `test_dart_ai.dart`: `6–0` vs Random. |
+| 2026-12-26 | Second live Human vs Hard AI match (`NNUE v2`) | Played a full match against the new **NNUE v2** AI in the browser with the new move highlights and saved the JSON log (`game_002.json`). | **NNUE v2 won 11–2** by blockade in 50 moves (4-piece chain capture); 100% parity OK. |
 
 ---
 
