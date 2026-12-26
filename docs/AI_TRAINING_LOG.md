@@ -144,6 +144,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | `game_001.json` | Hard (`depth = 3`, Colab Linear, AI = `O`, Human = `X`) | 43 | **AI (`O`)** | 2 / 10 | Blockade (double capture) | **100% live parity OK**; AI grabbed all 4 corners, executed a **2-hit chain** (plies 32–33), a **3-hit chain** (plies 37–39), and a **double-capture blockade win** (ply 43) |
 | `game_002.json` | Hard (`depth = 3`, **NNUE v2**, AI = `O`, Human = `X`) | 50 | **AI (`O`)** | 2 / 11 | Blockade (1 `X` left at `(4,4)`) | **100% live parity OK**; AI hit a **3-hop / 4-piece chain** (plies 26–28) including a double capture, countered Human's 2-hit chain (31–32) with its own 2-hit chain (33–34) |
 | `game_003.json` | Easy (`depth = 1`, **NNUE v2**, AI = `O`, Human = `X`) | 85 | **AI (`O`)** | 4 / 12 | Total depletion (0 `X` left) | **100% live parity OK**; even at depth 1, NNUE v2 won 12–4 (notable back-and-forth shuffling at plies 43–63 suggesting Easy could benefit from randomness/softmax) |
+| `game_004.json` | Easy (`depth = 1`, `28%` variety, **NNUE v2**, AI = `O`, Human = `X`) | 48 | **Human (`X`)** | 10 / 3 | Blockade (2 `O` cornered) | **100% live parity OK**; first human victory! Calibrated Easy felt lively with zero shuffling; Human landed **4 separate 2-hit chains** |
 
 *Note on speed*: The linear evaluator ran **~4–5× faster** than the NNUE in Dart (`0.17s` vs `0.67s–0.86s` per 12 games at depth 2), allowing deeper lookahead on mobile devices.
 
@@ -173,6 +174,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-26 | Third live Human vs Easy AI match (`NNUE v2`) | Tested **Easy** mode (`depth=1`) and saved `game_003.json`. Learned that even depth 1 is still strong because of NNUE v2's smart board sense, and sometimes shuffles back-and-forth when idle. | **NNUE v2 won 12–4** (cleared all `X` pieces) in 85 moves; 100% parity OK. |
 | 2026-12-26 | Calibrated Easy / Medium / Hard difficulty | Added controlled randomness and tie-break jitter (`Easy`: 28%, `Medium`: 8%, `Hard`: 0%) so Easy feels fair and stops repeating idle moves, and shut down the local web server. | `dart analyze`: **No issues found**; `test_dart_ai.dart`: `6–0` vs Random. |
 | 2026-12-26 | Classic Crafted Wood board redesign | Redesigned the board with a deep walnut frame, alternating warm maple/sand squares, larger responsive 3D pawns (Obsidian vs Ivory, 78% of square with radial gradients and shadows), green valid-move dots in Phase 2, and `N left • M cap` status pills. | `dart analyze`: **No issues found**. |
+| 2026-12-26 | Fourth live match — first human win! (`game_004.json`) | Tested the redesigned board and calibrated Easy mode (`depth=1`, `28%` variety). | **Human won 10–3** by trapping both `O` corners in 48 moves; 100% parity OK. |
 
 ---
 
