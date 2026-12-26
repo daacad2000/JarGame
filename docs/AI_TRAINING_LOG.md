@@ -99,7 +99,9 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | `training/dart_traces.json` | 50 completed reference games (11,508 plies) used for parity checks |
 | `training/features_and_search.py` | Shared Python 14-feature extractor, `LinearEvaluator`, alpha-beta search |
 | `training/train_baseline.py` | Paired X/O evolutionary self-play trainer & throughput benchmark |
-| `training/JarGame_Colab_Trainer.ipynb` | Ready-to-run Google Colab Pro+ notebook (Stage A Linear + Stage B PyTorch NNUE) |
+| `training/JarGame_Colab_Trainer.ipynb` | Ready-to-run Google Colab Pro+ notebook (Stage A Linear + Stage B PyTorch NNUE v1) |
+| `training/train_nnue_v2.py` | NNUE v2 trainer: parallel depth-2 self-play, blended outcome+search targets, human game ingestion, game-level train/val split, Dropout/CosineLR/early stopping, paired X/O gate vs Linear |
+| `training/JarGame_NNUE_v2_Colab.ipynb` | Dedicated Colab Pro+ notebook for NNUE v2 with auto-download of weights + training report |
 | `training/bench_models.dart` | Dart head-to-head paired X/O benchmark comparing models |
 | `training/test_dart_ai.dart` | Dart legality, strength vs Random, and async `Isolate` smoke test |
 | `training/models/baseline_weights.json` | Winning Colab 20-gen Linear weights (`841 bytes`) — **currently active** |
@@ -158,6 +160,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 | 2026-12-22 | Connected & pushed to GitHub | Linked the local repository to `https://github.com/daacad2000/JarGame` and pushed the full project, trained weights, and this report. | Pushed to `origin/main`. |
 | 2026-12-22 | Added Web playtesting, difficulty toggle & JSON export | Enabled a lightweight web version of Jar Game so we can test in the browser instead of building APKs, added Easy/Medium/Hard buttons, a live move list, a Copy JSON button, and crash/hang safety guards. | Release web build succeeded (`52.6s`) and runs smoothly on `127.0.0.1:8080`. |
 | 2026-12-22 | First live Human vs Hard AI match | Played the first full match in the browser against the Hard AI and saved the exact move log for future training. | **AI won 10–2 captures** by blockade in 43 moves (2-hit & 3-hit chains + double-capture finish). |
+| 2026-12-26 | Built NNUE v2 training pipeline | Upgraded the neural net trainer so it learns from thousands of smarter depth-2 games plus our real human match, uses both move-by-move scores and final winners, checks itself on held-out games, and auto-tests against the current Linear AI before saving. | Local dry-run passed (`4.5 games/s` at depth 2, 2 workers; `game_001.json` ingested cleanly). Ready to run on Colab. |
 
 ---
 
@@ -172,6 +175,7 @@ We audited the original JarGame Flutter AI, built an exact Python mirror of the 
 - [x] **Browser Playtest (Game 1)**: Built Flutter Web release bundle, played Human vs Hard AI (`game_001.json`: AI won 10–2 by blockade), and verified 100% live parity.
 - [ ] **More Human Playtest Games**: Collect additional matches across Easy / Medium / Hard (`training/human_games/`) to spot weaknesses and feed into Colab.
 - [ ] **Build & Playtest APK**: Confirm and run `flutter build apk` once ready for Android testing.
-- [ ] **Larger Colab Training (Tier 1+)**: Generate 5,000–20,000 depth-2+ games with 8-fold symmetry augmentation, retrain `TinyNNUE`, and benchmark again before replacing production weights.
+- [x] **Build NNUE v2 Pipeline**: Created `training/train_nnue_v2.py` and `training/JarGame_NNUE_v2_Colab.ipynb` (parallel depth-2 self-play, blended targets, human game ingestion, game-level train/val split, early stopping, paired X/O gate). Local dry-run passed (`4.5 games/s`, 2 workers, depth 2).
+- [ ] **Run NNUE v2 on Colab**: Upload `JarGame_NNUE_v2_Colab.ipynb` + files to Colab Pro+, train `nnue_v2_weights.json`, benchmark vs `baseline_weights.json` in `training/bench_models.dart`, and swap in only if it wins.
 - [ ] **Optional Tier 2**: AlphaZero-style policy+value ResNet with MCTS on Colab if pushing beyond alpha-beta.
 - [ ] **PDF Export**: Convert this document (`docs/AI_TRAINING_LOG.md`) into a formatted PDF milestone report once the next phase is complete.
